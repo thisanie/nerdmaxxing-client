@@ -64,6 +64,9 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
   String? _groupsError;
   String _participationFilter = 'ALL';
   DailyQuestToday? _dailyQuestToday;
+  String? _passwordStatusUserId;
+  bool? _hasPassword;
+  Future<bool>? _passwordStatusFuture;
 
   @override
   void initState() {
@@ -339,8 +342,30 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
     }
   }
 
+  Future<bool> _getPasswordStatus(String userId) {
+    if (_passwordStatusUserId != userId) {
+      _passwordStatusUserId = userId;
+      _hasPassword = null;
+      _passwordStatusFuture = null;
+    }
+    final cached = _hasPassword;
+    if (cached != null) return Future.value(cached);
+    return _passwordStatusFuture ??= _loadPasswordStatus(userId);
+  }
+
+  Future<bool> _loadPasswordStatus(String userId) async {
+    try {
+      final hasPassword = await context.read<AuthService>().hasPassword();
+      if (_passwordStatusUserId == userId) _hasPassword = hasPassword;
+      return hasPassword;
+    } catch (_) {
+      if (_passwordStatusUserId == userId) _passwordStatusFuture = null;
+      rethrow;
+    }
+  }
+
   Future<void> _showAccountMenu(UserProfile profile) async {
-    final hasPasswordFuture = context.read<AuthService>().hasPassword();
+    final hasPasswordFuture = _getPasswordStatus(profile.id);
 
     final action = await showModalBottomSheet<String>(
       context: context,
