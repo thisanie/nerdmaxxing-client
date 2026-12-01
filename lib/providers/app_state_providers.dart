@@ -35,6 +35,12 @@ final myStatsProvider = AsyncNotifierProvider.autoDispose<MyStatsController, Use
   MyStatsController.new,
 );
 
+final leaderboardVisibilityProvider = AsyncNotifierProvider.family<
+  LeaderboardVisibilityController,
+  bool,
+  String
+>(LeaderboardVisibilityController.new);
+
 final leaderboardProvider = FutureProvider.autoDispose
     .family<Leaderboard, ({String period, String metric, String? playerRank})>((
       ref,
@@ -214,6 +220,30 @@ class MyStatsController extends AutoDisposeAsyncNotifier<UserStats> {
       return await _service.getMyStats();
     } catch (_) {
       if (cached != null) return cached;
+      rethrow;
+    }
+  }
+}
+
+class LeaderboardVisibilityController extends FamilyAsyncNotifier<bool, String> {
+  ProfileService get _service => ref.read(profileServiceProvider);
+
+  @override
+  Future<bool> build(String userId) async {
+    return (await _service.getMyProfile()).showOnLeaderboard;
+  }
+
+  Future<void> updatePreference(bool value) async {
+    final previous = state.valueOrNull;
+    if (previous == null || previous == value) return;
+
+    state = AsyncData(value);
+    try {
+      final savedValue = await _service.updateLeaderboardPreference(value);
+      state = AsyncData(savedValue);
+      ref.invalidate(leaderboardProvider);
+    } catch (_) {
+      state = AsyncData(previous);
       rethrow;
     }
   }

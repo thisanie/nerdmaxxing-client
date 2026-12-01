@@ -54,6 +54,39 @@ void main() {
     expect(_switchValue(tester), isTrue);
   });
 
+  testWidgets('reuses the Riverpod preference when the setting is reopened', (
+    tester,
+  ) async {
+    final api = _FakeApiClient();
+    final container = ProviderContainer(
+      overrides: [
+        profileServiceProvider.overrideWithValue(ProfileService(api)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    Widget settings() => UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(
+        home: Scaffold(
+          body: LeaderboardVisibilityPreference(userId: 'viewer'),
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(settings());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SizedBox()),
+    );
+    await tester.pumpWidget(settings());
+    await tester.pumpAndSettle();
+
+    expect(api.requests.where((request) => request == 'GET /users/me/profile'),
+        hasLength(1));
+    expect(_switchValue(tester), isTrue);
+  });
+
   testWidgets('restores the previous value and reports a failed save', (
     tester,
   ) async {
@@ -87,7 +120,7 @@ void main() {
           home: Scaffold(
             body: Column(
               children: [
-                const LeaderboardVisibilityPreference(),
+                const LeaderboardVisibilityPreference(userId: 'viewer'),
                 const Expanded(child: SkillsScreen()),
               ],
             ),
@@ -127,7 +160,9 @@ Widget _preferenceApp(_FakeApiClient api) {
       profileServiceProvider.overrideWithValue(ProfileService(api)),
     ],
     child: const MaterialApp(
-      home: Scaffold(body: LeaderboardVisibilityPreference()),
+      home: Scaffold(
+        body: LeaderboardVisibilityPreference(userId: 'viewer'),
+      ),
     ),
   );
 }

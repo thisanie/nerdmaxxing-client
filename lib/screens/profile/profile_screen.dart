@@ -390,7 +390,7 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
                   );
                 },
               ),
-              const LeaderboardVisibilityPreference(),
+              LeaderboardVisibilityPreference(userId: profile.id),
               ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: const Text('Privacy policy'),
