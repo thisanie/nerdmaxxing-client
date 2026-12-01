@@ -340,14 +340,7 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
   }
 
   Future<void> _showAccountMenu(UserProfile profile) async {
-    late final bool hasPassword;
-    try {
-      hasPassword = await context.read<AuthService>().hasPassword();
-    } on ApiException catch (error) {
-      if (mounted) AppErrorSnackbar.show(context, error);
-      return;
-    }
-    if (!mounted) return;
+    final hasPasswordFuture = context.read<AuthService>().hasPassword();
 
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -367,8 +360,25 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.lock_outline_rounded),
-                title: Text(
-                  hasPassword ? 'Update password' : 'Set up password',
+                title: FutureBuilder<bool>(
+                  future: hasPasswordFuture,
+                  builder: (context, snapshot) => Text(
+                    snapshot.data == null
+                        ? 'Password'
+                        : snapshot.data!
+                        ? 'Update password'
+                        : 'Set up password',
+                  ),
+                ),
+                trailing: FutureBuilder<bool>(
+                  future: hasPasswordFuture,
+                  builder: (context, snapshot) =>
+                      snapshot.connectionState == ConnectionState.waiting
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const SizedBox.shrink(),
                 ),
                 onTap: () => Navigator.pop(sheetContext, 'password'),
               ),
@@ -426,6 +436,14 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
     if (action == 'update') {
       _openUpdateProfile(profile);
     } else if (action == 'password') {
+      late final bool hasPassword;
+      try {
+        hasPassword = await hasPasswordFuture;
+      } on ApiException catch (error) {
+        if (mounted) AppErrorSnackbar.show(context, error);
+        return;
+      }
+      if (!mounted) return;
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) =>
