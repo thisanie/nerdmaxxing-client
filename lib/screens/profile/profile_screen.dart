@@ -23,6 +23,7 @@ import '../../utils/compact_number_formatter.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/app_error.dart';
 import '../../widgets/privacy_policy_dialog.dart';
+import '../../widgets/leaderboard_visibility_preference.dart';
 import '../challenge/challenge_detail_screen.dart';
 import '../daily_quest/daily_quest_screen.dart';
 import 'group_chat_screen.dart';
@@ -389,6 +390,7 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
                   );
                 },
               ),
+              const LeaderboardVisibilityPreference(),
               ListTile(
                 leading: const Icon(Icons.privacy_tip_outlined),
                 title: const Text('Privacy policy'),

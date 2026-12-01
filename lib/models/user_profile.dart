@@ -55,6 +55,7 @@ class UserProfile {
   final List<Group> groups;
   final bool isFollowing;
   final bool isAdmin;
+  final bool showOnLeaderboard;
 
   UserProfile({
     required this.id,
@@ -74,6 +75,7 @@ class UserProfile {
     required this.groups,
     required this.isFollowing,
     this.isAdmin = false,
+    this.showOnLeaderboard = true,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -104,10 +106,15 @@ class UserProfile {
           .toList(),
       isFollowing: json['is_following'] ?? false,
       isAdmin: json['is_admin'] == true,
+      showOnLeaderboard: json['show_on_leaderboard'] as bool? ?? true,
     );
   }
 
-  UserProfile copyWith({bool? isFollowing, int? followerCount}) {
+  UserProfile copyWith({
+    bool? isFollowing,
+    int? followerCount,
+    bool? showOnLeaderboard,
+  }) {
     return UserProfile(
       id: id,
       username: username,
@@ -126,6 +133,7 @@ class UserProfile {
       groups: groups,
       isFollowing: isFollowing ?? this.isFollowing,
       isAdmin: isAdmin,
+      showOnLeaderboard: showOnLeaderboard ?? this.showOnLeaderboard,
     );
   }
 }

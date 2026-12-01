@@ -1023,6 +1023,7 @@ class _LeaderboardTabState extends ConsumerState<_LeaderboardTab> {
                             _LeaderboardHeader(
                               metric: _metric,
                               period: periodLabel,
+                              total: data.total,
                             ),
                             const SizedBox(height: 4),
                             _LeaderboardPodium(
@@ -1213,8 +1214,13 @@ class _FilterChip extends StatelessWidget {
 class _LeaderboardHeader extends StatelessWidget {
   final _LeaderboardMetric metric;
   final String period;
+  final int total;
 
-  const _LeaderboardHeader({required this.metric, required this.period});
+  const _LeaderboardHeader({
+    required this.metric,
+    required this.period,
+    required this.total,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1227,13 +1233,22 @@ class _LeaderboardHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          period,
-          style: AppFonts.label(
-            color: muted,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              period,
+              style: AppFonts.label(
+                color: muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              '$total players',
+              style: AppFonts.body(color: muted, fontSize: 11),
+            ),
+          ],
         ),
         Text(
           label,
@@ -1509,8 +1524,8 @@ class _ViewerPosition extends StatelessWidget {
         : _leaderboardDisplayName(currentEntry);
     final username = currentEntry?.username;
     final playerRank = currentEntry?.playerRank ?? fallbackRank;
-    final viewerRank = currentEntry?.rank ?? viewer?.rank ?? 0;
-    final value = currentEntry?.metricValue ?? viewer?.metricValue ?? 0;
+    final viewerRank = viewer?.rank ?? currentEntry?.rank ?? 0;
+    final value = viewer?.metricValue ?? currentEntry?.metricValue ?? 0;
     final initials = _leaderboardInitials(displayName);
 
     return Container(

@@ -23,6 +23,14 @@ class ProfileService {
     return UserProfile.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
+  Future<bool> updateLeaderboardPreference(bool showOnLeaderboard) async {
+    final data = await api.patch(
+      '/users/me/leaderboard-preference',
+      data: {'show_on_leaderboard': showOnLeaderboard},
+    );
+    return (data as Map<String, dynamic>)['show_on_leaderboard'] as bool;
+  }
+
   Future<UserProfile?> getCachedProfile(String username) async {
     final data = await AppCache.read('profile_$username');
     return data is Map
