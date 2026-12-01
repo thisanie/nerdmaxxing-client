@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:developer' as developer;
 
 import 'package:dio/dio.dart';
@@ -113,6 +114,7 @@ class ApiClient {
           // through refresh -> retry -> refresh forever.
           final alreadyRetried = options.extra['retried'] == true;
           if (error.response?.statusCode == 401 &&
+              options.extra['skipAuth'] != true &&
               !isAuthCall &&
               !alreadyRetried) {
             final outcome = await _tryRefresh();
@@ -215,7 +217,11 @@ class ApiClient {
     onApiError?.call(e);
   }
 
-  Future<dynamic> _unwrap(Future<Response> Function() request) async {
+  Future<dynamic> _unwrap(
+    Future<Response> Function() request, {
+    String? errorPath,
+    bool hideResponseDetails = false,
+  }) async {
     try {
       final response = await request();
       return response.data;
@@ -223,7 +229,7 @@ class ApiClient {
       final response = e.response;
       final data = response?.data;
       String message = 'Something went wrong. Please try again.';
-      if (data is Map && data['detail'] != null) {
+      if (!hideResponseDetails && data is Map && data['detail'] != null) {
         final detail = data['detail'];
         if (detail is String) {
           message = detail;
@@ -270,7 +276,7 @@ class ApiClient {
             _header(response, 'x-request-id') ??
             _header(response, 'x-vercel-id'),
         method: e.requestOptions.method,
-        path: e.requestOptions.path,
+        path: errorPath ?? e.requestOptions.path,
       );
       _report(exception);
       throw exception;
@@ -291,13 +297,40 @@ class ApiClient {
     );
   }
 
-  Future<dynamic> post(String path, {Object? data, bool skipAuth = false}) {
+  Future<dynamic> post(
+    String path, {
+    Object? data,
+    Map<String, dynamic>? query,
+    bool skipAuth = false,
+  }) {
     return _unwrap(
       () => _dio.post(
         path,
         data: data,
+        queryParameters: query,
         options: Options(extra: {'skipAuth': skipAuth}),
       ),
+    );
+  }
+
+  Future<void> putBytesToUrl(
+    String url,
+    Uint8List bytes, {
+    required String contentType,
+  }) async {
+    await _unwrap(
+      () => _dio.put<dynamic>(
+        url,
+        data: bytes,
+        options: Options(
+          contentType: contentType,
+          headers: {Headers.contentTypeHeader: contentType},
+          responseType: ResponseType.plain,
+          extra: {'skipAuth': true},
+        ),
+      ),
+      errorPath: 'R2 video upload',
+      hideResponseDetails: true,
     );
   }
 

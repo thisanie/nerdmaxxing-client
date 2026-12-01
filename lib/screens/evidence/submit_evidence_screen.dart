@@ -185,6 +185,10 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
           : null,
         fileBytes: _video == null ? null : await _video!.readAsBytes(),
         fileName: _video?.name,
+        videoUpload: _mode == EvidenceMode.video && _video != null,
+        fileContentType: _video == null
+          ? null
+          : _video!.mimeType ?? _videoContentType(_video!.name),
       );
       ref
           .read(participationControllerProvider.notifier)
@@ -208,6 +212,18 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
       return '${(bytes / (1024 * 1024)).toStringAsFixed(bytes % (1024 * 1024) == 0 ? 0 : 1)} MB';
     }
     return '${(bytes / 1024).round()} KB';
+  }
+
+  static String _videoContentType(String fileName) {
+    final extension = fileName.split('.').last.toLowerCase();
+    return switch (extension) {
+      'mov' => 'video/quicktime',
+      'webm' => 'video/webm',
+      'avi' => 'video/x-msvideo',
+      '3gp' => 'video/3gpp',
+      'm4v' => 'video/x-m4v',
+      _ => 'video/mp4',
+    };
   }
 
   List<String> get _requirements {

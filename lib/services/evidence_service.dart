@@ -74,27 +74,114 @@ class EvidenceService {
     String? externalUrl,
     Uint8List? fileBytes,
     String? fileName,
+    bool videoUpload = false,
+    String? fileContentType,
   }) async {
-    final data = await api.post(
-      '/evidence/participation/$participantId',
-      data: FormData.fromMap({
-        'explanation': explanation,
-        if (textContent != null && textContent.isNotEmpty)
-          'text_content': textContent,
-        if (externalUrl != null && externalUrl.isNotEmpty)
-          'external_url': externalUrl,
-        if (fileBytes != null)
-          'file': MultipartFile.fromBytes(
-            fileBytes,
-            filename: fileName ?? 'evidence-file',
-          ),
-      }),
-    );
+    final uploadedFields = <String, dynamic>{};
+    if (videoUpload) {
+      if (fileBytes == null) {
+        throw ApiException(null, 'Choose a video before submitting.');
+      }
+      if (fileContentType == null || fileContentType.isEmpty) {
+        throw ApiException(null, 'Could not determine the video content type.');
+      }
+
+      final uploadedFileName = fileName ?? 'evidence-file';
+      dynamic uploadDetails;
+      try {
+        uploadDetails = await api.post(
+          '/evidence/participation/$participantId/upload-url',
+          query: {
+            'file_name': uploadedFileName,
+            'content_type': fileContentType,
+            'file_size': fileBytes.length,
+          },
+        );
+      } on ApiException catch (error) {
+        throw _stageError('Could not prepare video upload', error);
+      }
+
+      if (uploadDetails is! Map) {
+        throw ApiException(
+          null,
+          'Could not prepare video upload: the server returned an invalid response.',
+        );
+      }
+      final uploadUrl = uploadDetails['upload_url']?.toString();
+      final storageKey = uploadDetails['storage_key']?.toString();
+      final parsedUploadUrl = uploadUrl == null ? null : Uri.tryParse(uploadUrl);
+      if (uploadUrl == null ||
+          uploadUrl.isEmpty ||
+          parsedUploadUrl == null ||
+          !parsedUploadUrl.hasScheme ||
+          parsedUploadUrl.host.isEmpty ||
+          storageKey == null ||
+          storageKey.isEmpty) {
+        throw ApiException(
+          null,
+          'Could not prepare video upload: the server returned incomplete upload details.',
+        );
+      }
+
+      try {
+        await api.putBytesToUrl(
+          uploadUrl,
+          fileBytes,
+          contentType: fileContentType,
+        );
+      } on ApiException catch (error) {
+        throw _stageError('Video upload to storage failed', error);
+      }
+
+      uploadedFields.addAll({
+        'uploaded_key': storageKey,
+        'uploaded_file_name': uploadedFileName,
+        'uploaded_content_type': fileContentType,
+        'uploaded_file_size': fileBytes.length,
+      });
+    }
+
+    final formFields = <String, dynamic>{
+      'explanation': explanation,
+      if (textContent != null && textContent.isNotEmpty)
+        'text_content': textContent,
+      if (externalUrl != null && externalUrl.isNotEmpty)
+        'external_url': externalUrl,
+      ...uploadedFields,
+      if (!videoUpload && fileBytes != null)
+        'file': MultipartFile.fromBytes(
+          fileBytes,
+          filename: fileName ?? 'evidence-file',
+        ),
+    };
+
+    dynamic data;
+    try {
+      data = await api.post(
+        '/evidence/participation/$participantId',
+        data: FormData.fromMap(formFields),
+      );
+    } on ApiException catch (error) {
+      if (videoUpload) {
+        throw _stageError('Video uploaded, but evidence submission failed', error);
+      }
+      rethrow;
+    }
     final submission = EvidenceSubmission.fromJson(data);
     await _cacheSubmittedFlag(submission.participantId, true);
     await cacheStatus(submission);
     return submission;
   }
+
+  ApiException _stageError(String stage, ApiException error) => ApiException(
+    error.statusCode,
+    '$stage: ${error.message}',
+    isNetworkError: error.isNetworkError,
+    isTimeout: error.isTimeout,
+    requestId: error.requestId,
+    method: error.method,
+    path: error.path,
+  );
 
   Future<EvidenceSubmission> selfVerify(String submissionId) async {
     final data = await api.post('/evidence/$submissionId/self-verify');
