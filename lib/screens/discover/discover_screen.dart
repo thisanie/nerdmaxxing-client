@@ -1438,6 +1438,7 @@ class _ChallengeRow extends StatelessWidget {
     final isPaused = participation.status == 'PAUSED';
     final brightness = Theme.of(context).brightness;
     final title = challenge?.title ?? 'Your challenge';
+    final imageUrl = challenge?.imageUrl?.trim();
     final gradient = HomePalette.challengeGradient(title);
     final icon = title.toLowerCase().contains('fire')
         ? Icons.local_fire_department_rounded
@@ -1461,20 +1462,39 @@ class _ChallengeRow extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                Container(
-                  width: 66,
-                  height: 66,
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      colors: gradient,
-                      center: const Alignment(-0.45, -0.5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Container(
+                    width: 66,
+                    height: 66,
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: gradient,
+                        center: const Alignment(-0.45, -0.5),
+                      ),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: HomePalette.imageText,
-                    size: 28,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (imageUrl != null && imageUrl.isNotEmpty)
+                          Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Icon(
+                              icon,
+                              color: HomePalette.imageText,
+                              size: 28,
+                            ),
+                          )
+                        else
+                          Icon(
+                            icon,
+                            color: HomePalette.imageText,
+                            size: 28,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -1630,6 +1650,7 @@ class _NudgeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = challenge?.title ?? 'Discover a challenge';
+    final imageUrl = challenge?.imageUrl?.trim();
     final gradient = HomePalette.challengeGradient(title);
     final icon = title.toLowerCase().contains('handstand')
         ? Icons.accessibility_new_rounded
@@ -1657,6 +1678,12 @@ class _NudgeCard extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
+              if (imageUrl != null && imageUrl.isNotEmpty)
+                Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.expand(),
+                ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.all(Radius.circular(22)),
@@ -1668,15 +1695,16 @@ class _NudgeCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Positioned(
-                top: 18,
-                right: 24,
-                child: Icon(
-                  icon,
-                  size: 64,
-                  color: HomePalette.imageText.withValues(alpha: 0.75),
+              if (imageUrl == null || imageUrl.isEmpty)
+                Positioned(
+                  top: 18,
+                  right: 24,
+                  child: Icon(
+                    icon,
+                    size: 64,
+                    color: HomePalette.imageText.withValues(alpha: 0.75),
+                  ),
                 ),
-              ),
               Positioned(
                 top: 16,
                 left: 16,
