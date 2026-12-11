@@ -683,8 +683,8 @@ class _ChallengeJourneyState extends State<ChallengeJourney> {
         Text(
           label,
           style: AppFonts.label(
-            color: t.ink.withValues(alpha: .6),
-              fontSize: 13,
+            color: HomePalette.lightTextPrimary.withValues(alpha: .6),
+            fontSize: 13,
           ),
         ),
         const SizedBox(height: 6),
@@ -693,7 +693,7 @@ class _ChallengeJourneyState extends State<ChallengeJourney> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: AppFonts.body(
-            color: t.ink,
+            color: HomePalette.lightTextPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w800,
           ),
