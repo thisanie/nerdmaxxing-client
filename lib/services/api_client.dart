@@ -62,7 +62,7 @@ class ApiClient {
     'NM_API_BASE_URL',
     defaultValue: 'https://app.nerdmaxxing.com/api/v1',
   );
-  // 'https://nerdmaxxing-server-seven.vercel.app/api/v1'
+  // 'https://app.nerdmaxxing.com/api/v1'
   
   
   
