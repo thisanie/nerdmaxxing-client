@@ -497,7 +497,6 @@ class _PathScreenState extends ConsumerState<PathScreen> {
         const SizedBox(height: 14),
         for (var index = 0; index < resources.length; index++)
           _resourceTile(resources[index], index),
-        if (_selectedMilestone < _milestones.length - 1) _lockedNextMilestone(),
       ],
     ),
   );
@@ -823,59 +822,6 @@ class _PathScreenState extends ConsumerState<PathScreen> {
     }
   }
 
-  Widget _lockedNextMilestone() {
-    final next = _milestones[_selectedMilestone + 1];
-    return CustomPaint(
-      foregroundPainter: _DottedBorderPainter(
-        color: _muted.withValues(alpha: .6),
-        radius: 28,
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(top: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        decoration: BoxDecoration(
-          color: _card,
-          borderRadius: BorderRadius.circular(28),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: _muted, width: 1.5),
-              ),
-              child: Center(
-                child: Text(
-                  (_selectedMilestone + 2).toString().padLeft(2, '0'),
-                  style: AppFonts.body(color: _muted, fontSize: 16),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Locked',
-                    style: AppFonts.body(color: _muted, fontSize: 18),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Finish this checklist to unlock ${next.title}.',
-                    style: AppFonts.body(color: _muted, fontSize: 14),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.lock_rounded, color: _muted, size: 22),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _PathMilestone {
@@ -915,33 +861,3 @@ class _PathResource {
   });
 }
 
-class _DottedBorderPainter extends CustomPainter {
-  final Color color;
-  final double radius;
-
-  const _DottedBorderPainter({required this.color, required this.radius});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
-      );
-    for (final metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final end = (distance + 5).clamp(0.0, metric.length);
-        canvas.drawPath(metric.extractPath(distance, end), paint);
-        distance += 9;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DottedBorderPainter oldDelegate) =>
-      color != oldDelegate.color || radius != oldDelegate.radius;
-}
