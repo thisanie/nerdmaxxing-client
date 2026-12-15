@@ -220,14 +220,10 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                           '/groups/${group.id}/members.',
                         );
                       }
-                      return ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 220),
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: members.length,
-                          itemBuilder: (context, index) {
-                            final member = members[index];
-                            return ListTile(
+                      return Column(
+                        children: [
+                          for (final member in members)
+                            ListTile(
                               contentPadding: EdgeInsets.zero,
                               leading: CircleAvatar(
                                 child: Text(
@@ -241,9 +237,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                               trailing: member.status == null
                                   ? null
                                   : Text(member.status!),
-                            );
-                          },
-                        ),
+                            ),
+                        ],
                       );
                     },
                   ),
