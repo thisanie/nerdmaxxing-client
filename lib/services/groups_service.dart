@@ -58,8 +58,15 @@ class GroupsService {
     await api.post('/groups/$groupId/join');
   }
 
-  Future<void> leave(String groupId) async {
-    await api.delete('/groups/$groupId/leave');
+  Future<void> leave(String groupId, {String? newCreatorId}) async {
+    await api.delete(
+      '/groups/${_groupPathId(groupId)}/leave',
+      data: newCreatorId == null ? null : {'new_creator_id': newCreatorId},
+    );
+  }
+
+  Future<void> deleteGroup(String groupId) async {
+    await api.delete('/groups/${_groupPathId(groupId)}');
   }
 
   Future<List<GroupMessage>> listMessages(

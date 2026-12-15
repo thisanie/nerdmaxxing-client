@@ -22,6 +22,7 @@ import '../../theme/app_theme.dart';
 import '../../utils/compact_number_formatter.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/app_error.dart';
+import '../../widgets/group_management_dialogs.dart';
 import '../../widgets/privacy_policy_dialog.dart';
 import '../../widgets/leaderboard_visibility_preference.dart';
 import '../challenge/challenge_detail_screen.dart';
@@ -211,21 +212,23 @@ class _ProfileScreenState extends ConsumerState<_ProfileScreen> {
   }
 
   Future<void> _leaveGroup(Group group) async {
-    try {
-      await context.read<GroupsService>().leave(group.id);
-      if (mounted) {
-        setState(() => _myGroups.removeWhere((item) => item.id == group.id));
-      }
-    } on ApiException catch (e) {
-      if (mounted) {
-        AppErrorSnackbar.show(context, e);
-      }
-    }
+    final service = context.read<GroupsService>();
+    final didLeave = await showGroupLeaveDialog(
+      context: context,
+      group: group,
+      currentUserId: context.read<AuthProvider>().userId ?? '',
+      service: service,
+    );
+    if (!didLeave || !mounted) return;
+    await _loadOwnGroups(service);
   }
 
-  void _openGroup(Group group) {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => GroupChatScreen(group: group)));
+  Future<void> _openGroup(Group group) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => GroupChatScreen(group: group)),
+    );
+    if (!mounted || !_isOwnProfile(context.read<AuthProvider>())) return;
+    await _loadOwnGroups(context.read<GroupsService>());
   }
 
   bool _isOwnProfile(AuthProvider auth) =>

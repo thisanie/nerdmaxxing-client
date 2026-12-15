@@ -246,6 +246,8 @@ Request:
 ### `GET /api/v1/groups`
 
 Requires authentication. Lists public groups. Supports `limit` (1-100, default 20) and `offset` (default 0). Each group includes the caller's `membership_status` when applicable.
+Group responses include `id`, `name`, `description`, `visibility`, `creator_id`,
+`member_count`, `membership_status` when applicable, and `created_at`.
 
 ### `GET /api/v1/groups/me`
 
@@ -253,7 +255,12 @@ Requires authentication. Lists every group where the authenticated user has acti
 
 ### `GET /api/v1/groups/{group_id}`
 
-Requires authentication. Returns a group and its active member count.
+Requires authentication. Returns a group, including `creator_id`, and its active member count.
+
+### `GET /api/v1/groups/{group_id}/members`
+
+Requires authentication. Returns the group's members with user IDs, display names,
+usernames, and membership status. Active members have status `ACTIVE`.
 
 ### `POST /api/v1/groups/{group_id}/join`
 
@@ -261,7 +268,25 @@ Requires authentication. Joins a public group immediately and returns an `ACTIVE
 
 ### `DELETE /api/v1/groups/{group_id}/leave`
 
-Requires authentication. Removes the caller's active membership or pending request. The creator cannot leave their own group.
+Requires authentication. Removes the caller's active membership or pending request.
+For a creator with other active members, the request must include one other active
+member as the new creator:
+
+```json
+{
+  "new_creator_id": "active-member-user-id"
+}
+```
+
+Ownership transfer and the creator's departure happen atomically. If the creator is
+the only active member, leaving permanently deletes the group and its associated
+data. Non-creators leave with no request body.
+
+### `DELETE /api/v1/groups/{group_id}`
+
+Requires authentication by the group creator. Permanently deletes the group and
+its memberships, messages, challenge invitations, and group notifications. Other
+users receive `403 Forbidden`.
 
 ### `GET /api/v1/groups/{group_id}/join-requests`
 

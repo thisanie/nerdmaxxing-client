@@ -23,7 +23,7 @@ class GroupMember {
       username: (user['username'] ?? user['user_name'])?.toString(),
       name: (user['name'] ?? user['display_name'])?.toString(),
       avatarUrl: (user['avatar_url'] ?? user['avatar'])?.toString(),
-      status: json['status']?.toString(),
+      status: (json['status'] ?? json['membership_status'])?.toString(),
     );
   }
 

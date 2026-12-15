@@ -344,9 +344,17 @@ class ApiClient {
     );
   }
 
-  Future<dynamic> delete(String path, {bool skipAuth = false}) {
+  Future<dynamic> delete(
+    String path, {
+    Object? data,
+    bool skipAuth = false,
+  }) {
     return _unwrap(
-      () => _dio.delete(path, options: Options(extra: {'skipAuth': skipAuth})),
+      () => _dio.delete(
+        path,
+        data: data,
+        options: Options(extra: {'skipAuth': skipAuth}),
+      ),
     );
   }
 }

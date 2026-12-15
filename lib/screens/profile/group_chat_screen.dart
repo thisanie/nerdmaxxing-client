@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/group.dart';
 import '../../models/group_member.dart';
 import '../../models/group_message.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_client.dart';
 import '../../services/groups_service.dart';
 import '../../services/invitations_service.dart';
@@ -12,6 +13,7 @@ import '../../services/profile_service.dart';
 import '../../services/token_storage.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_error.dart';
+import '../../widgets/group_management_dialogs.dart';
 import '../challenge/challenge_detail_screen.dart';
 
 class GroupChatScreen extends StatefulWidget {
@@ -47,8 +49,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
   Future<void> _loadCurrentUserId() async {
     final profileService = context.read<ProfileService>();
+    final authUserId = context.read<AuthProvider>().userId;
+    if (authUserId != null && authUserId.isNotEmpty) {
+      setState(() => _currentUserId = authUserId);
+    }
     final storedId = await TokenStorage().userId;
-    if (mounted && storedId != null && storedId.isNotEmpty) {
+    if (mounted &&
+        _currentUserId == null &&
+        storedId != null &&
+        storedId.isNotEmpty) {
       setState(() => _currentUserId = storedId);
     }
     // The stored id can be empty after a token refresh or older sign-in.
@@ -139,6 +148,8 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   void _showGroupDetails() {
+    final currentUserId =
+        _currentUserId ?? context.read<AuthProvider>().userId;
     final membersFuture = context.read<GroupsService>().listMembers(
       widget.group.id,
     );
@@ -236,6 +247,14 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
                       );
                     },
                   ),
+                  GroupSettingsActions(
+                    group: group,
+                    currentUserId: currentUserId,
+                    onLeave: () => _leaveFromSettings(context, currentUserId),
+                    onDelete: currentUserId == group.creatorId
+                        ? () => _deleteFromSettings(context)
+                        : null,
+                  ),
                 ],
               ),
             ),
@@ -245,6 +264,32 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _leaveFromSettings(
+    BuildContext sheetContext,
+    String? currentUserId,
+  ) async {
+    final didLeave = await showGroupLeaveDialog(
+      context: sheetContext,
+      group: widget.group,
+      currentUserId: currentUserId ?? '',
+      service: context.read<GroupsService>(),
+    );
+    if (!didLeave || !mounted) return;
+    Navigator.of(sheetContext).pop();
+    Navigator.of(context).pop(true);
+  }
+
+  Future<void> _deleteFromSettings(BuildContext sheetContext) async {
+    final didDelete = await showGroupDeleteDialog(
+      context: sheetContext,
+      group: widget.group,
+      service: context.read<GroupsService>(),
+    );
+    if (!didDelete || !mounted) return;
+    Navigator.of(sheetContext).pop();
+    Navigator.of(context).pop(true);
   }
 
   @override
