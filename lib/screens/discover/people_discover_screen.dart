@@ -535,15 +535,21 @@ class _TrendingSection extends StatelessWidget {
               TextButton(
                 onPressed: onViewAll,
                 style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  foregroundColor:
-                      Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.primary
-                      : const Color(0xFF4F6A0A),
                 ),
-                child: const Text('View all'),
+                child: Text(
+                  'View all',
+                  style: AppFonts.home(
+                    color: HomePalette.link(Theme.of(context).brightness),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
             ],
           ),

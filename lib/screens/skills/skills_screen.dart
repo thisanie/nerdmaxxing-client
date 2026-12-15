@@ -1023,7 +1023,6 @@ class _LeaderboardTabState extends ConsumerState<_LeaderboardTab> {
                             _LeaderboardHeader(
                               metric: _metric,
                               period: periodLabel,
-                              total: data.total,
                             ),
                             const SizedBox(height: 4),
                             _LeaderboardPodium(
@@ -1214,12 +1213,10 @@ class _FilterChip extends StatelessWidget {
 class _LeaderboardHeader extends StatelessWidget {
   final _LeaderboardMetric metric;
   final String period;
-  final int total;
 
   const _LeaderboardHeader({
     required this.metric,
     required this.period,
-    required this.total,
   });
 
   @override
@@ -1243,10 +1240,6 @@ class _LeaderboardHeader extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
-            ),
-            Text(
-              '$total players',
-              style: AppFonts.body(color: muted, fontSize: 11),
             ),
           ],
         ),
