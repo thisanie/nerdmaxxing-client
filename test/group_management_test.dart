@@ -87,13 +87,24 @@ void main() {
   ) async {
     final api = _FakeApiClient()
       ..membersResponse = [
-        {'id': 'creator-1', 'username': 'creator', 'status': 'ACTIVE'},
         {
-          'id': 'member-2',
+          'id': 'membership-creator-1',
+          'user_id': 'creator-1',
+          'username': 'creator',
+          'status': 'ACTIVE',
+        },
+        {
+          'id': 'membership-2',
+          'user_id': 'member-2',
           'username': 'successor',
           'membership_status': 'ACTIVE',
         },
-        {'id': 'pending-3', 'username': 'pending', 'status': 'PENDING'},
+        {
+          'id': 'membership-3',
+          'user_id': 'pending-3',
+          'username': 'pending',
+          'status': 'PENDING',
+        },
       ];
     final service = GroupsService(api);
     await tester.pumpWidget(_leaveHarness(

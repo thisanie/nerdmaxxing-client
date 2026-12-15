@@ -18,7 +18,12 @@ class GroupMember {
     final user = nested is Map ? Map<String, dynamic>.from(nested) : json;
     return GroupMember(
       id:
-          (user['id'] ?? json['user_id'] ?? json['member_id'])?.toString() ??
+          (json['user_id'] ??
+              user['user_id'] ??
+              user['id'] ??
+              json['member_id'] ??
+              json['id'])
+            ?.toString() ??
           '',
       username: (user['username'] ?? user['user_name'])?.toString(),
       name: (user['name'] ?? user['display_name'])?.toString(),
