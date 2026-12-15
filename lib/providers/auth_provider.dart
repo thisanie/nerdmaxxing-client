@@ -75,22 +75,31 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> _restore() async {
-    final token = await tokenStorage.accessToken;
-    final storedUsername = await tokenStorage.username;
-    userId = await tokenStorage.userId;
-    _isNewUser = await _hasPendingOnboarding(userId);
-    _onboardingStage = await _pendingOnboardingStage() ?? 'slides';
-    username = storedUsername;
-    if (token == null) {
+    String? token;
+    try {
+      token = await tokenStorage.accessToken;
+      final storedUsername = await tokenStorage.username;
+      userId = await tokenStorage.userId;
+      _isNewUser = await _hasPendingOnboarding(userId);
+      _onboardingStage = await _pendingOnboardingStage() ?? 'slides';
+      username = storedUsername;
+      if (token == null) {
+        status = AuthStatus.signedOut;
+      } else if (storedUsername == null) {
+        status = AuthStatus.needsUsername;
+      } else if (_isNewUser) {
+        status = _pendingOnboardingStatus();
+      } else {
+        status = AuthStatus.authenticated;
+      }
+    } catch (error) {
+      debugPrint('Failed to restore saved session: $error');
+      userId = null;
+      username = null;
+      _isNewUser = false;
       status = AuthStatus.signedOut;
-    } else if (storedUsername == null) {
-      status = AuthStatus.needsUsername;
-    } else if (_isNewUser) {
-      status = _pendingOnboardingStatus();
-    } else {
-      status = AuthStatus.authenticated;
     }
-    if (token != null) {
+    if (token != null && status != AuthStatus.signedOut) {
       unawaited(pushNotificationService.registerCurrentToken());
     }
     notifyListeners();

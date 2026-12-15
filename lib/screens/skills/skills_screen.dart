@@ -1234,7 +1234,7 @@ class _LeaderboardHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              period,
+              period.toUpperCase(),
               style: AppFonts.label(
                 color: muted,
                 fontSize: 13,
