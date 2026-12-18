@@ -441,6 +441,26 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
                 onPressed: _submitting ? null : _connectAccount,
                 icon: const Icon(Icons.link_rounded),
                 label: const Text('Connect account'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HomePalette.ink,
+                  foregroundColor: HomePalette.primary,
+                  disabledBackgroundColor: HomePalette.ink.withValues(
+                    alpha: .35,
+                  ),
+                  disabledForegroundColor: HomePalette.primary.withValues(
+                    alpha: .6,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 14,
+                  ),
+                  shape: const StadiumBorder(),
+                  textStyle: AppFonts.body(
+                    color: HomePalette.primary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
         uploadStyle: true,
         selected: _accountConnected,
