@@ -12,6 +12,62 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  test('submits text evidence as JSON to the text endpoint', () async {
+    final api = _FakeApiClient();
+    final service = EvidenceService(api);
+
+    final submission = await service.submitText(
+      'participant-1',
+      textContent: '  I completed the challenge.  ',
+      explanation: '  I followed the instructions.  ',
+      requiresExplanation: true,
+    );
+
+    expect(submission.id, 'submission-1');
+    expect(api.events, [
+      'POST /evidence/participation/participant-1/text',
+    ]);
+    expect(api.finalBody, {
+      'text_content': 'I completed the challenge.',
+      'explanation': 'I followed the instructions.',
+    });
+  });
+
+  test('rejects invalid text evidence without making a request', () async {
+    final api = _FakeApiClient();
+    final service = EvidenceService(api);
+
+    await expectLater(
+      service.submitText(
+        'participant-1',
+        textContent: '   ',
+      ),
+      throwsA(isA<ApiException>()),
+    );
+    await expectLater(
+      service.submitText(
+        'participant-1',
+        textContent: 'valid text',
+        requiresExplanation: true,
+      ),
+      throwsA(isA<ApiException>()),
+    );
+
+    expect(api.events, isEmpty);
+  });
+
+  test('omits a blank optional explanation from the JSON request', () async {
+    final api = _FakeApiClient();
+    final service = EvidenceService(api);
+
+    await service.submitText(
+      'participant-1',
+      textContent: 'The challenge is complete.',
+    );
+
+    expect(api.finalBody, {'text_content': 'The challenge is complete.'});
+  });
+
   test('uploads video bytes to storage then submits only metadata', () async {
     final api = _FakeApiClient();
     final service = EvidenceService(api);

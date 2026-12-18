@@ -13,7 +13,31 @@ import '../../services/integrations_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/achievement_card.dart';
 
-enum EvidenceMode { account, video, selfReported }
+enum EvidenceMode { account, video, text, image, selfReported }
+
+EvidenceMode evidenceModeForVerification(
+  String verificationType,
+  Iterable<String> allowedTypes,
+) {
+  EvidenceMode? modeForSignal(String signal) {
+    final normalized = signal.toUpperCase();
+    if (normalized.contains('VIDEO')) return EvidenceMode.video;
+    if (normalized.contains('IMAGE')) return EvidenceMode.image;
+    if (normalized.contains('TEXT')) return EvidenceMode.text;
+    if (normalized.contains('ACCOUNT') || normalized.contains('CHESS')) {
+      return EvidenceMode.account;
+    }
+    return null;
+  }
+
+  final verificationMode = modeForSignal(verificationType);
+  if (verificationMode != null) return verificationMode;
+  for (final allowedType in allowedTypes) {
+    final mode = modeForSignal(allowedType);
+    if (mode != null) return mode;
+  }
+  return EvidenceMode.selfReported;
+}
 
 class SubmitEvidenceScreen extends ConsumerStatefulWidget {
   final Participation participation;
@@ -49,6 +73,7 @@ class SubmitEvidenceScreen extends ConsumerStatefulWidget {
 class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
   final _formKey = GlobalKey<FormState>();
   final _explanation = TextEditingController();
+  final _textContent = TextEditingController();
   final _link = TextEditingController();
   final _picker = ImagePicker();
 
@@ -57,6 +82,7 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
   bool _accountConnected = false;
   String? _error;
   XFile? _video;
+  XFile? _image;
   VerificationAccount? _account;
   EvidenceSubmission? _submission;
   bool _hasSubmitted = false;
@@ -136,36 +162,49 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
   }
 
   EvidenceMode get _mode {
-    final verificationSignals = [
+    return evidenceModeForVerification(
       widget.verificationType,
-      ...widget.evidenceRules.allowedTypes,
-    ].join(' ').toUpperCase();
-    if (verificationSignals.contains('VIDEO')) return EvidenceMode.video;
-    if (verificationSignals.contains('ACCOUNT') ||
-        verificationSignals.contains('CHESS')) {
-      return EvidenceMode.account;
-    }
-    return EvidenceMode.selfReported;
+      widget.evidenceRules.allowedTypes,
+    );
   }
 
   @override
   void dispose() {
     _explanation.dispose();
+    _textContent.dispose();
     _link.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     final service = context.read<EvidenceService>();
+    final selectedFile = _mode == EvidenceMode.video ? _video : _image;
     if (_mode == EvidenceMode.video &&
         widget.evidenceRules.requiresFile &&
         _video == null) {
       setState(() => _error = 'Choose a video before submitting.');
       return;
     }
+    if (_mode == EvidenceMode.image && _image == null) {
+      setState(() => _error = 'Choose an image before submitting.');
+      return;
+    }
+    if (_mode == EvidenceMode.text && widget.evidenceRules.requiresFile) {
+      setState(
+        () => _error =
+            'This challenge requires a file and cannot accept text-only evidence.',
+      );
+      return;
+    }
     final maxSize = widget.evidenceRules.maxFileSizeBytes;
-    if (_video != null && maxSize != null && await _video!.length() > maxSize) {
-      setState(() => _error = 'Video is too large. Max size is ${_formatBytes(maxSize)}.');
+    if (selectedFile != null &&
+        maxSize != null &&
+        await selectedFile.length() > maxSize) {
+      final fileType = _mode == EvidenceMode.video ? 'Video' : 'Image';
+      setState(
+        () => _error =
+            '$fileType is too large. Max size is ${_formatBytes(maxSize)}.',
+      );
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -174,22 +213,32 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
       _error = null;
     });
     try {
-      final submission = await service.submit(
-        widget.participation.id,
-        explanation: _explanation.text.trim(),
-        textContent: _mode == EvidenceMode.account
-          ? 'Connected ${widget.provider?.name ?? 'external'} account: ${_account?.username ?? 'connected account'}'
-            : null,
-        externalUrl: _mode == EvidenceMode.selfReported
-          ? _link.text.trim()
-          : null,
-        fileBytes: _video == null ? null : await _video!.readAsBytes(),
-        fileName: _video?.name,
-        videoUpload: _mode == EvidenceMode.video && _video != null,
-        fileContentType: _video == null
-          ? null
-          : _video!.mimeType ?? _videoContentType(_video!.name),
-      );
+      final submission = _mode == EvidenceMode.text
+          ? await service.submitText(
+              widget.participation.id,
+              textContent: _textContent.text,
+              explanation: _explanation.text,
+              requiresExplanation:
+                  widget.evidenceRules.requiresExplanation,
+            )
+          : await service.submit(
+              widget.participation.id,
+              explanation: _explanation.text.trim(),
+              textContent: _mode == EvidenceMode.account
+                  ? 'Connected ${widget.provider?.name ?? 'external'} account: ${_account?.username ?? 'connected account'}'
+                  : null,
+              externalUrl: _mode == EvidenceMode.selfReported
+                  ? _link.text.trim()
+                  : null,
+              fileBytes: selectedFile == null
+                  ? null
+                  : await selectedFile.readAsBytes(),
+              fileName: selectedFile?.name,
+              videoUpload: _mode == EvidenceMode.video && _video != null,
+              fileContentType: _mode != EvidenceMode.video || _video == null
+                  ? null
+                  : _video!.mimeType ?? _videoContentType(_video!.name),
+            );
       ref
           .read(participationControllerProvider.notifier)
           .markEvidenceSubmitted(widget.participation.id);
@@ -231,6 +280,8 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
     return [
       if (_mode == EvidenceMode.account) 'Connected account',
       if (_mode == EvidenceMode.video) 'Video upload',
+      if (_mode == EvidenceMode.text) 'Text evidence',
+      if (_mode == EvidenceMode.image) 'Image upload',
       if (rules.requiresExplanation || _mode == EvidenceMode.selfReported)
         'Written explanation',
       if (rules.maxDurationSeconds != null)
@@ -283,6 +334,10 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
               'Connect the account that proves your result.',
             EvidenceMode.video =>
               'Record a short video showing the completed challenge.',
+            EvidenceMode.text =>
+              'Enter the text evidence for this challenge.',
+            EvidenceMode.image =>
+              'Choose an image that shows your completed challenge.',
             EvidenceMode.selfReported =>
               'Tell us what you did. This is your moment to document an accomplishment.',
           };
@@ -324,6 +379,8 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
           _requirementChips(),
           if (_mode == EvidenceMode.account) _buildAccountProof(),
           if (_mode == EvidenceMode.video) _buildVideoProof(),
+          if (_mode == EvidenceMode.text) _buildTextProof(),
+          if (_mode == EvidenceMode.image) _buildImageProof(),
           if (_mode == EvidenceMode.selfReported) _buildSelfReportedProof(),
           if (_error != null) ...[
             const SizedBox(height: 16),
@@ -488,6 +545,110 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
           ? 'Required'
           : null;
 
+  Widget _buildTextProof() => Column(
+    children: [
+      TextFormField(
+        controller: _textContent,
+        maxLines: 5,
+        maxLength: 20000,
+        decoration: const InputDecoration(labelText: 'Text evidence'),
+        validator: (value) =>
+            value == null || value.trim().isEmpty ? 'Required' : null,
+      ),
+      if (widget.evidenceRules.requiresExplanation) ...[
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _explanation,
+          maxLines: 3,
+          maxLength: 5000,
+          decoration: const InputDecoration(labelText: 'Explanation'),
+          validator: _explanationValidator,
+        ),
+      ],
+    ],
+  );
+
+  Widget _buildImageProof() {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final selected = _image != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: selected
+              ? HomePalette.primaryMuted(brightness)
+              : HomePalette.surfaceAlt(brightness),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(
+              color: selected
+                  ? HomePalette.primary
+                  : HomePalette.border(brightness),
+              width: selected ? 2 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _submitting ? null : _pickImage,
+            child: SizedBox(
+              width: double.infinity,
+              height: 160,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.image_outlined,
+                    color: selected
+                        ? HomePalette.link(brightness)
+                        : theme.colorScheme.onSurface,
+                    size: 40,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    selected ? 'Image selected' : 'Tap to choose an image',
+                    style: AppFonts.body(
+                      color: theme.colorScheme.onSurface,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      selected
+                          ? _image!.name
+                          : 'Choose an image from your device',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.body(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (widget.evidenceRules.requiresExplanation) ...[
+          const SizedBox(height: 18),
+          TextFormField(
+            controller: _explanation,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Add context'),
+            validator: _explanationValidator,
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildSelfReportedProof() => Column(
     children: [
       TextFormField(
@@ -533,6 +694,11 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
   Future<void> _pickVideo() async {
     final video = await _picker.pickVideo(source: ImageSource.gallery);
     if (video != null && mounted) setState(() => _video = video);
+  }
+
+  Future<void> _pickImage() async {
+    final image = await _picker.pickImage(source: ImageSource.gallery);
+    if (image != null && mounted) setState(() => _image = image);
   }
 
   Future<void> _connectAccount() async {

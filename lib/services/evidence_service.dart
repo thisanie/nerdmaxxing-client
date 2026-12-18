@@ -67,6 +67,41 @@ class EvidenceService {
     await _cacheStatus(submission.participantId, submission);
   }
 
+  Future<EvidenceSubmission> submitText(
+    String participantId, {
+    required String textContent,
+    String explanation = '',
+    bool requiresExplanation = false,
+  }) async {
+    final normalizedText = textContent.trim();
+    final normalizedExplanation = explanation.trim();
+    if (normalizedText.isEmpty) {
+      throw ApiException(null, 'Enter text evidence before submitting.');
+    }
+    if (normalizedText.length > 20000) {
+      throw ApiException(null, 'Text evidence cannot exceed 20,000 characters.');
+    }
+    if (normalizedExplanation.length > 5000) {
+      throw ApiException(null, 'Explanation cannot exceed 5,000 characters.');
+    }
+    if (requiresExplanation && normalizedExplanation.isEmpty) {
+      throw ApiException(null, 'Add an explanation before submitting.');
+    }
+
+    final data = await api.post(
+      '/evidence/participation/$participantId/text',
+      data: {
+        'text_content': normalizedText,
+        if (normalizedExplanation.isNotEmpty)
+          'explanation': normalizedExplanation,
+      },
+    );
+    final submission = EvidenceSubmission.fromJson(data);
+    await _cacheSubmittedFlag(submission.participantId, true);
+    await cacheStatus(submission);
+    return submission;
+  }
+
   Future<EvidenceSubmission> submit(
     String participantId, {
     required String explanation,

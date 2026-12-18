@@ -688,6 +688,21 @@ Response `201 Created`: an [Evidence submission](#evidence-submission-object) ob
 
 Returns `404 Not Found` for a participation not owned by the caller and `409 Conflict` when its state cannot accept evidence.
 
+### `POST /api/v1/evidence/participation/{participant_id}/text`
+
+Requires authentication. Submits text-only evidence for an active participation. The challenge must allow `TEXT` evidence and must not require a file. Accepts JSON with required non-whitespace `text_content` (maximum 20,000 characters) and optional `explanation` (maximum 5,000 characters). `explanation` is required when the challenge's evidence configuration sets `requires_explanation` to `true`. The submission enters `PENDING` review and follows the same duplicate-submission and participation-state rules as the multipart evidence endpoint.
+
+Request:
+
+```json
+{
+  "text_content": "I completed the challenge and learned the key concepts.",
+  "explanation": "I followed the challenge instructions."
+}
+```
+
+Admin evidence responses include the submitted `text_content`; non-admin responses do not expose it.
+
 ### `POST /api/v1/evidence/{submission_id}/self-verify`
 
 Requires authentication. Verifies the caller's pending evidence submission. This completes the participation and awards a verified skill named after the challenge if it has not already been awarded.
