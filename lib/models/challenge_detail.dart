@@ -238,6 +238,8 @@ class VerificationProvider {
   final String id;
   final String name;
   final String connectUrl;
+  final String? verifyUrl;
+  final List<VerificationInputField> inputFields;
   final bool connected;
   final VerificationAccount? account;
 
@@ -245,6 +247,8 @@ class VerificationProvider {
     required this.id,
     required this.name,
     required this.connectUrl,
+    this.verifyUrl,
+    this.inputFields = const [],
     required this.connected,
     this.account,
   });
@@ -254,12 +258,56 @@ class VerificationProvider {
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       connectUrl: json['connect_url']?.toString() ?? '',
+      verifyUrl: json['verify_url']?.toString(),
+      inputFields: (json['input_fields'] as List? ?? [])
+          .whereType<Map>()
+          .map(
+            (item) => VerificationInputField.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .where((field) => field.key.isNotEmpty)
+          .toList(),
       connected: json['connected'] == true,
       account: json['account'] is Map
           ? VerificationAccount.fromJson(
               Map<String, dynamic>.from(json['account'] as Map),
             )
           : null,
+    );
+  }
+}
+
+class VerificationInputField {
+  final String key;
+  final String label;
+  final String type;
+  final String placeholder;
+  final String description;
+  final bool required;
+
+  const VerificationInputField({
+    required this.key,
+    required this.label,
+    this.type = 'text',
+    this.placeholder = '',
+    this.description = '',
+    this.required = true,
+  });
+
+  factory VerificationInputField.fromJson(Map<String, dynamic> json) {
+    final key = json['key']?.toString() ?? json['name']?.toString() ?? '';
+    return VerificationInputField(
+      key: key,
+      label: json['label']?.toString() ?? key,
+      type: json['type']?.toString() ?? 'text',
+      placeholder:
+          json['placeholder']?.toString() ?? json['hint']?.toString() ?? '',
+      description:
+          json['description']?.toString() ??
+          json['help_text']?.toString() ??
+          '',
+      required: json['required'] != false,
     );
   }
 }
@@ -389,6 +437,7 @@ class ChallengeVerification {
                   id: 'chess_com',
                   name: 'Chess.com',
                   connectUrl: '',
+                  verifyUrl: null,
                   connected: false,
                 )
           : null,

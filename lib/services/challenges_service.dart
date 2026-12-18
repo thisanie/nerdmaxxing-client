@@ -75,6 +75,32 @@ class ChallengesService {
         : null;
   }
 
+  Future<bool> verifyProvider({
+    required String verifyUrl,
+    required String participantId,
+    required Map<String, dynamic> input,
+  }) async {
+    final url = verifyUrl.trim();
+    if (url.isEmpty) {
+      throw ApiException(null, 'This challenge has no provider verification URL.');
+    }
+    if (!url.contains('{participant_id}')) {
+      throw ApiException(
+        null,
+        'The provider verification URL is missing the participation ID placeholder.',
+      );
+    }
+    final endpoint = url.replaceAll('{participant_id}', participantId);
+    final response = await api.post(endpoint, data: input);
+    if (response is! bool) {
+      throw ApiException(
+        null,
+        'The server returned an invalid provider verification response.',
+      );
+    }
+    return response;
+  }
+
   Future<bool> getSaveStatus(String slug) async {
     final data = await api.get('/challenges/$slug/save-status');
     if (data is bool) return data;

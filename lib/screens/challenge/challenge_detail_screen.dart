@@ -25,6 +25,7 @@ import '../../widgets/app_error.dart';
 import '../../widgets/metric_attempt_dialog.dart';
 import 'challenge_journey.dart';
 import 'path_screen.dart';
+import 'provider_verification_screen.dart';
 import '../evidence/submit_evidence_screen.dart';
 
 class ChallengeDetailScreen extends ConsumerStatefulWidget {
@@ -255,6 +256,28 @@ class _ChallengeDetailScreenState extends ConsumerState<ChallengeDetailScreen> {
             detail.verification.instructions.isEmpty
                 ? 'Accept this challenge first, then submit the evidence required for it.'
                 : detail.verification.instructions,
+          );
+          return;
+        }
+        final provider = detail.verification.provider;
+        if (provider?.verifyUrl?.trim().isNotEmpty == true) {
+          await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ProviderVerificationScreen(
+                participantId: participation.id,
+                challengeTitle: challenge.title,
+                challengeAura: challenge.auraPoints,
+                verification: detail.verification,
+                onVerified: () async {
+                  await ref
+                      .read(participationControllerProvider.notifier)
+                      .refresh();
+                  ref.invalidate(myStatsProvider);
+                  ref.invalidate(myCompletedChallengesProvider);
+                  await _refreshDetail();
+                },
+              ),
+            ),
           );
           return;
         }

@@ -106,10 +106,28 @@ void main() {
         'kind': 'EXTERNAL_ACCOUNT',
         'instructions': 'Connect your account.',
         'required_runs': 1,
+        'requirements': [
+          {
+            'metric_key': 'rapid_rating',
+            'operator': 'AT_LEAST',
+            'value': 1200,
+            'unit': 'rating',
+            'label': 'Reach 1200 Rapid rating',
+          },
+        ],
         'provider': {
           'id': 'chess_com',
           'name': 'Chess.com',
           'connect_url': 'https://example.test/connect',
+          'verify_url': '/evidence/participation/{participant_id}/chess',
+          'input_fields': [
+            {
+              'key': 'chess_com_user_id',
+              'label': 'Chess.com username',
+              'type': 'text',
+              'required': true,
+            },
+          ],
           'connected': true,
           'account': {
             'provider_user_id': 'player-1',
@@ -134,6 +152,18 @@ void main() {
     });
 
     expect(detail.verification.kind, 'EXTERNAL_ACCOUNT');
+    expect(
+      detail.verification.provider?.verifyUrl,
+      '/evidence/participation/{participant_id}/chess',
+    );
+    expect(
+      detail.verification.provider?.inputFields.single.key,
+      'chess_com_user_id',
+    );
+    expect(
+      detail.verification.requirements.single.label,
+      'Reach 1200 Rapid rating',
+    );
     expect(detail.verification.provider?.account?.username, 'demo_player');
     expect(detail.verification.evidence.requiresFile, isFalse);
     expect(detail.verification.completion.mode, 'AUTOMATIC');
