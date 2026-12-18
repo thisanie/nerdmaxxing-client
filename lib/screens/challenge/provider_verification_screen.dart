@@ -105,7 +105,13 @@ class _ProviderVerificationScreenState
         }
       }
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) {
+        setState(
+          () => _error = error.statusCode == null
+              ? error.message
+              : 'HTTP ${error.statusCode}: ${error.message}',
+        );
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
