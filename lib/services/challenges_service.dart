@@ -75,6 +75,37 @@ class ChallengesService {
         : null;
   }
 
+  Future<ChessComDiagnosticResult> checkChessComProfile(
+    String username,
+  ) async {
+    final normalizedUsername = username.trim();
+    if (normalizedUsername.isEmpty) {
+      throw ApiException(null, 'Enter a Chess.com username to check.');
+    }
+    final response = await api.post(
+      '/integrations/chess_com/check',
+      data: {'username': normalizedUsername},
+      skipAuth: true,
+    );
+    if (response is! Map) {
+      throw ApiException(
+        null,
+        'The Chess.com diagnostic returned an invalid response.',
+      );
+    }
+    final data = Map<String, dynamic>.from(response);
+    final rawRating = data['rapid_rating'];
+    final rapidRating = rawRating is num
+        ? rawRating
+        : num.tryParse(rawRating?.toString() ?? '');
+    return ChessComDiagnosticResult(
+      username: data['username']?.toString(),
+      profileLocation: data['profile_location']?.toString(),
+      rapidRating: rapidRating,
+      ratingMeets1000: data['rating_meets_1000'] == true,
+    );
+  }
+
   Future<bool> verifyProvider({
     required String verifyUrl,
     required String participantId,
@@ -90,6 +121,7 @@ class ChallengesService {
         'The provider verification URL is missing the participation ID placeholder.',
       );
     }
+
     var endpoint = url.replaceAll('{participant_id}', participantId);
     final parsedEndpoint = Uri.tryParse(endpoint);
     final apiBasePath = Uri.parse(ApiClient.baseUrl).path.replaceFirst(
@@ -191,4 +223,18 @@ class ChallengesService {
       },
     );
   }
+}
+
+class ChessComDiagnosticResult {
+  final String? username;
+  final String? profileLocation;
+  final num? rapidRating;
+  final bool ratingMeets1000;
+
+  const ChessComDiagnosticResult({
+    required this.username,
+    required this.profileLocation,
+    required this.rapidRating,
+    required this.ratingMeets1000,
+  });
 }

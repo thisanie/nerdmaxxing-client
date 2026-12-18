@@ -668,6 +668,22 @@ Example response:
 }
 ```
 
+## Provider Diagnostics
+
+### `POST /api/v1/integrations/chess_com/check`
+
+Checks a Chess.com profile without requiring authentication. This diagnostic does not verify a challenge or award Aura.
+
+Request:
+
+```json
+{
+  "username": "Thisanie"
+}
+```
+
+The response includes `username`, `profile_location`, `rapid_rating`, and `rating_meets_1000`.
+
 ## Evidence
 
 ### `POST /api/v1/evidence/participation/{participant_id}`

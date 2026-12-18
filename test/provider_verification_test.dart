@@ -4,6 +4,26 @@ import 'package:nerdmaxxing_client/services/challenges_service.dart';
 import 'package:nerdmaxxing_client/services/token_storage.dart';
 
 void main() {
+  test('Chess.com diagnostic uses the unauthenticated check endpoint only', () async {
+    final api = _FakeApiClient({
+      'username': 'Thisanie',
+      'profile_location': 'user-123',
+      'rapid_rating': 1250,
+      'rating_meets_1000': true,
+    });
+    final service = ChallengesService(api);
+
+    final result = await service.checkChessComProfile(' Thisanie ');
+
+    expect(api.path, '/integrations/chess_com/check');
+    expect(api.body, {'username': 'Thisanie'});
+    expect(api.skipAuth, isTrue);
+    expect(result.username, 'Thisanie');
+    expect(result.profileLocation, 'user-123');
+    expect(result.rapidRating, 1250);
+    expect(result.ratingMeets1000, isTrue);
+  });
+
   test('posts configured input to provider URL with participation substituted', () async {
     final api = _FakeApiClient(true);
     final service = ChallengesService(api);
@@ -101,6 +121,7 @@ class _FakeApiClient extends ApiClient {
   final Object response;
   String? path;
   Object? body;
+  bool? skipAuth;
 
   @override
   Future<dynamic> post(
@@ -111,6 +132,7 @@ class _FakeApiClient extends ApiClient {
   }) async {
     this.path = path;
     body = data;
+    this.skipAuth = skipAuth;
     if (response is Exception) throw response;
     return response;
   }

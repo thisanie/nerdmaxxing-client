@@ -32,9 +32,12 @@ class _ProviderVerificationScreenState
   final _formKey = GlobalKey<FormState>();
   final Map<String, TextEditingController> _controllers = {};
   bool _submitting = false;
+  bool _checkingDiagnostic = false;
   bool _verified = false;
   String? _error;
   String? _refreshError;
+  String? _diagnosticError;
+  ChessComDiagnosticResult? _diagnosticResult;
 
   VerificationProvider? get _provider => widget.verification.provider;
 
@@ -114,6 +117,36 @@ class _ProviderVerificationScreenState
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _checkChessComProfile() async {
+    final username = _controllers['chess_com_user_id']?.text.trim() ?? '';
+    if (username.isEmpty) {
+      setState(() => _diagnosticError = 'Enter your Chess.com username first.');
+      return;
+    }
+
+    setState(() {
+      _checkingDiagnostic = true;
+      _diagnosticError = null;
+      _diagnosticResult = null;
+    });
+    try {
+      final result = await context
+          .read<ChallengesService>()
+          .checkChessComProfile(username);
+      if (mounted) setState(() => _diagnosticResult = result);
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(
+          () => _diagnosticError = error.statusCode == null
+              ? error.message
+              : 'HTTP ${error.statusCode}: ${error.message}',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _checkingDiagnostic = false);
     }
   }
 
@@ -207,6 +240,56 @@ class _ProviderVerificationScreenState
               ),
               const SizedBox(height: 12),
             ],
+          if (_isChessCom) ...[
+            OutlinedButton(
+              onPressed: _checkingDiagnostic ? null : _checkChessComProfile,
+              child: Text(
+                _checkingDiagnostic
+                    ? 'Checking Chess.com profile...'
+                    : 'Check Chess.com profile',
+              ),
+            ),
+            if (_diagnosticError != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _diagnosticError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+            if (_diagnosticResult case final result?) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Chess.com diagnostic',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      _diagnosticRow('Username', result.username),
+                      _diagnosticRow('Profile Location', result.profileLocation),
+                      _diagnosticRow(
+                        'Rapid rating',
+                        result.rapidRating?.toString(),
+                      ),
+                      _diagnosticRow(
+                        'Rating meets 1000',
+                        result.ratingMeets1000.toString(),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Diagnostic only; this does not verify the challenge or award Aura.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -258,6 +341,26 @@ class _ProviderVerificationScreenState
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Done'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _diagnosticRow(String label, String? value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            value ?? 'Not returned',
+            textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         ),
       ],
     ),
