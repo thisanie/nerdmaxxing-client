@@ -435,13 +435,15 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
         action: _accountConnected
             ? Icon(
                 Icons.check_circle_rounded,
-                color: Theme.of(context).colorScheme.primary,
+                color: HomePalette.link(Theme.of(context).brightness),
               )
             : FilledButton.icon(
                 onPressed: _submitting ? null : _connectAccount,
                 icon: const Icon(Icons.link_rounded),
                 label: const Text('Connect account'),
               ),
+        uploadStyle: true,
+        selected: _accountConnected,
       ),
       const SizedBox(height: 18),
       TextFormField(
@@ -465,20 +467,8 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Material(
-          color: selected
-              ? HomePalette.primaryMuted(brightness)
-              : HomePalette.surfaceAlt(brightness),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: BorderSide(
-              color: selected
-                  ? HomePalette.primary
-                  : HomePalette.border(brightness),
-              width: selected ? 2 : 1,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
+        _uploadStylePanel(
+          selected: selected,
           child: InkWell(
             onTap: _submitting ? null : _pickVideo,
             child: SizedBox(
@@ -545,28 +535,79 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
           ? 'Required'
           : null;
 
-  Widget _buildTextProof() => Column(
-    children: [
-      TextFormField(
-        controller: _textContent,
-        maxLines: 5,
-        maxLength: 20000,
-        decoration: const InputDecoration(labelText: 'Text evidence'),
-        validator: (value) =>
-            value == null || value.trim().isEmpty ? 'Required' : null,
-      ),
-      if (widget.evidenceRules.requiresExplanation) ...[
-        const SizedBox(height: 16),
-        TextFormField(
-          controller: _explanation,
-          maxLines: 3,
-          maxLength: 5000,
-          decoration: const InputDecoration(labelText: 'Explanation'),
-          validator: _explanationValidator,
+  Widget _buildTextProof() {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final hasText = _textContent.text.trim().isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _uploadStylePanel(
+          selected: hasText,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      hasText
+                          ? Icons.check_circle_rounded
+                          : Icons.text_fields_rounded,
+                      size: 32,
+                      color: hasText
+                          ? HomePalette.link(brightness)
+                          : theme.colorScheme.onSurface,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Write your evidence',
+                      style: AppFonts.body(
+                        color: theme.colorScheme.onSurface,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  controller: _textContent,
+                  onChanged: (_) => setState(() {}),
+                  maxLines: 5,
+                  maxLength: 20000,
+                  decoration: const InputDecoration(
+                    labelText: 'Text evidence',
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  validator: (value) =>
+                      value == null || value.trim().isEmpty ? 'Required' : null,
+                ),
+              ],
+            ),
+          ),
         ),
+        if (widget.evidenceRules.requiresExplanation) ...[
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _explanation,
+            maxLines: 3,
+            maxLength: 5000,
+            decoration: const InputDecoration(labelText: 'Explanation'),
+            validator: _explanationValidator,
+          ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 
   Widget _buildImageProof() {
     final theme = Theme.of(context);
@@ -576,20 +617,8 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Material(
-          color: selected
-              ? HomePalette.primaryMuted(brightness)
-              : HomePalette.surfaceAlt(brightness),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: BorderSide(
-              color: selected
-                  ? HomePalette.primary
-                  : HomePalette.border(brightness),
-              width: selected ? 2 : 1,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
+        _uploadStylePanel(
+          selected: selected,
           child: InkWell(
             onTap: _submitting ? null : _pickImage,
             child: SizedBox(
@@ -670,26 +699,90 @@ class _SubmitEvidenceScreenState extends ConsumerState<SubmitEvidenceScreen> {
     required String title,
     required String detail,
     required Widget action,
-  }) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 30, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(height: 14),
-        Text(title, style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 6),
-        Text(detail, style: Theme.of(context).textTheme.bodyMedium),
-        const SizedBox(height: 16),
-        action,
-      ],
-    ),
-  );
+    bool uploadStyle = false,
+    bool selected = false,
+  }) {
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final backgroundColor = uploadStyle
+        ? selected
+              ? HomePalette.primaryMuted(brightness)
+              : HomePalette.surfaceAlt(brightness)
+        : theme.colorScheme.surfaceContainerHighest;
+    final borderColor = uploadStyle
+        ? selected
+              ? HomePalette.primary
+              : HomePalette.border(brightness)
+        : theme.colorScheme.outlineVariant;
+    final iconColor = uploadStyle
+        ? selected
+              ? HomePalette.link(brightness)
+              : theme.colorScheme.onSurface
+        : theme.colorScheme.primary;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(uploadStyle ? 24 : 16),
+        border: Border.all(
+          color: borderColor,
+          width: uploadStyle && selected ? 2 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: uploadStyle ? 32 : 30, color: iconColor),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: uploadStyle
+                ? AppFonts.body(
+                    color: theme.colorScheme.onSurface,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  )
+                : theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            detail,
+            style: uploadStyle
+                ? AppFonts.body(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    fontSize: 14,
+                  )
+                : theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 16),
+          action,
+        ],
+      ),
+    );
+  }
+
+  Widget _uploadStylePanel({
+    required bool selected,
+    required Widget child,
+  }) {
+    final brightness = Theme.of(context).brightness;
+    return Material(
+      color: selected
+          ? HomePalette.primaryMuted(brightness)
+          : HomePalette.surfaceAlt(brightness),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: selected
+              ? HomePalette.primary
+              : HomePalette.border(brightness),
+          width: selected ? 2 : 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
 
   Future<void> _pickVideo() async {
     final video = await _picker.pickVideo(source: ImageSource.gallery);
