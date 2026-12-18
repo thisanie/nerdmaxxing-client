@@ -19,6 +19,26 @@ void main() {
     expect(api.body, {'chess_com_user_id': 'player_handle'});
   });
 
+  test('removes the API base path when present in the configured URL', () async {
+    final api = _FakeApiClient(true);
+    final service = ChallengesService(api);
+    final basePath = Uri.parse(ApiClient.baseUrl).path.replaceFirst(
+      RegExp(r'/+$'),
+      '',
+    );
+
+    await service.verifyProvider(
+      verifyUrl: '$basePath/evidence/participation/{participant_id}/chess_com/verify',
+      participantId: 'participation-1',
+      input: {'chess_com_user_id': 'player_handle'},
+    );
+
+    expect(
+      api.path,
+      '/evidence/participation/participation-1/chess_com/verify',
+    );
+  });
+
   test('preserves a false verification result', () async {
     final service = ChallengesService(_FakeApiClient(false));
 

@@ -90,7 +90,21 @@ class ChallengesService {
         'The provider verification URL is missing the participation ID placeholder.',
       );
     }
-    final endpoint = url.replaceAll('{participant_id}', participantId);
+    var endpoint = url.replaceAll('{participant_id}', participantId);
+    final parsedEndpoint = Uri.tryParse(endpoint);
+    final apiBasePath = Uri.parse(ApiClient.baseUrl).path.replaceFirst(
+      RegExp(r'/+$'),
+      '',
+    );
+    if (parsedEndpoint != null &&
+        !parsedEndpoint.hasScheme &&
+        apiBasePath.isNotEmpty &&
+        (parsedEndpoint.path == apiBasePath ||
+            parsedEndpoint.path.startsWith('$apiBasePath/'))) {
+      endpoint = parsedEndpoint
+          .replace(path: parsedEndpoint.path.substring(apiBasePath.length))
+          .toString();
+    }
     final response = await api.post(endpoint, data: input);
     if (response is! bool) {
       throw ApiException(
