@@ -336,7 +336,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       if (showActivityWeek)
                         _WeekStrip(
                           activityDays: stats?.activityDays ?? const [],
-                          showEmptyWeek: true,
                         )
                       else if (_dailyQuestToday != null &&
                           _dailyQuestToday?.attempt?.isCompleted != true) ...[
@@ -634,9 +633,8 @@ class _Greeting extends StatelessWidget {
 
 class _WeekStrip extends StatelessWidget {
   final List<UserActivityDay> activityDays;
-  final bool showEmptyWeek;
 
-  const _WeekStrip({required this.activityDays, this.showEmptyWeek = false});
+  const _WeekStrip({required this.activityDays});
 
   @override
   Widget build(BuildContext context) {
@@ -651,25 +649,8 @@ class _WeekStrip extends StatelessWidget {
         .where((entry) => entry.date != null)
         .toList()
       ..sort((a, b) => a.date!.compareTo(b.date!));
-    if (days.isEmpty && showEmptyWeek) {
-      final now = DateTime.now();
-      final monday = DateTime(now.year, now.month, now.day - now.weekday + 1);
-      days.addAll(
-        List.generate(7, (index) {
-          final date = monday.add(Duration(days: index));
-          final dateKey =
-              '${date.year.toString().padLeft(4, '0')}-'
-              '${date.month.toString().padLeft(2, '0')}-'
-              '${date.day.toString().padLeft(2, '0')}';
-          return (
-            activity: UserActivityDay(date: dateKey, active: false),
-            date: date,
-          );
-        }),
-      );
-    }
     if (days.isEmpty ||
-        (!showEmptyWeek && !days.any((entry) => entry.activity.active))) {
+        !days.any((entry) => entry.activity.active)) {
       return const SizedBox.shrink();
     }
     final today = DateTime.now();
