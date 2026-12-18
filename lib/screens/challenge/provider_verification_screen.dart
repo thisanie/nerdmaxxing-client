@@ -5,6 +5,7 @@ import '../../models/challenge.dart';
 import '../../models/challenge_detail.dart';
 import '../../services/api_client.dart';
 import '../../services/challenges_service.dart';
+import '../../theme/app_theme.dart';
 
 class ProviderVerificationScreen extends StatefulWidget {
   final String participantId;
@@ -300,6 +301,21 @@ class _ProviderVerificationScreenState
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _submitting || inputFields.isEmpty ? null : _verify,
+            style: FilledButton.styleFrom(
+              backgroundColor: HomePalette.ink,
+              foregroundColor: HomePalette.primary,
+              disabledBackgroundColor: HomePalette.ink.withValues(alpha: .35),
+              disabledForegroundColor: HomePalette.primary.withValues(
+                alpha: .6,
+              ),
+              minimumSize: const Size.fromHeight(54),
+              shape: const StadiumBorder(),
+              textStyle: AppFonts.body(
+                color: HomePalette.primary,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             child: Text(_submitting ? 'Verifying...' : 'Verify challenge'),
           ),
         ],
