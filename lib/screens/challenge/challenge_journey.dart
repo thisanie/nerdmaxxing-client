@@ -58,6 +58,7 @@ class ChallengeJourney extends StatefulWidget {
   final Challenge challenge;
   final ChallengeDetail detail;
   final Participation? participation;
+  final bool isCompleted;
   final VoidCallback onAccept;
   final VoidCallback onTrain;
   final VoidCallback? onLogProgress;
@@ -84,6 +85,7 @@ class ChallengeJourney extends StatefulWidget {
     required this.challenge,
     required this.detail,
     required this.participation,
+    required this.isCompleted,
     required this.onAccept,
     required this.onTrain,
     this.onLogProgress,
@@ -157,7 +159,10 @@ class _ChallengeJourneyState extends State<ChallengeJourney> {
     await _loadEvidenceStatus();
   }
 
-  bool get active => widget.participation != null;
+  bool get completed =>
+      widget.isCompleted || widget.participation?.isCompleted == true;
+
+  bool get active => widget.participation != null && !completed;
 
   String _titleCase(String value) {
     if (value.isEmpty) return value;
@@ -195,7 +200,11 @@ class _ChallengeJourneyState extends State<ChallengeJourney> {
                 style: TextStyle(color: t.muted),
               ),
               TextSpan(
-                text: active ? 'Accepted' : 'Open trial',
+                text: completed
+                    ? 'Completed'
+                    : active
+                    ? 'Accepted'
+                    : 'Open trial',
                 style: TextStyle(color: t.ink),
               ),
             ],
@@ -575,19 +584,24 @@ class _ChallengeJourneyState extends State<ChallengeJourney> {
                   Expanded(
                     child: _tall(
                       FilledButton(
-                        onPressed: widget.accepting ? null : widget.onAccept,
+                        onPressed: completed || widget.accepting
+                            ? null
+                            : widget.onAccept,
                         style: FilledButton.styleFrom(
-                          backgroundColor: heroInk,
-                          foregroundColor: HomePalette.primary,
+                          backgroundColor: completed ? t.border : heroInk,
+                          foregroundColor:
+                              completed ? t.muted : HomePalette.primary,
                           shape: const StadiumBorder(),
                           textStyle: AppFonts.body(
-                            color: HomePalette.primary,
+                            color: completed ? t.muted : HomePalette.primary,
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         child: Text(
-                          widget.accepting
+                          completed
+                              ? 'Completed'
+                              : widget.accepting
                               ? 'Accepting...'
                               : 'Accept the challenge',
                         ),
@@ -1655,19 +1669,26 @@ class _ChallengeJourneyState extends State<ChallengeJourney> {
                   width: double.infinity,
                   height: 44,
                   child: FilledButton(
-                    onPressed: widget.accepting ? null : widget.onAccept,
+                    onPressed: completed || widget.accepting
+                        ? null
+                        : widget.onAccept,
                     style: FilledButton.styleFrom(
-                      backgroundColor: HomePalette.primary,
-                      foregroundColor: HomePalette.ink,
+                      backgroundColor:
+                          completed ? t.border : HomePalette.primary,
+                      foregroundColor: completed ? t.muted : HomePalette.ink,
                       shape: const StadiumBorder(),
                       textStyle: AppFonts.body(
-                        color: HomePalette.ink,
+                        color: completed ? t.muted : HomePalette.ink,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     child: Text(
-                      widget.accepting ? 'Accepting...' : 'Accept the challenge',
+                      completed
+                          ? 'Completed'
+                          : widget.accepting
+                          ? 'Accepting...'
+                          : 'Accept the challenge',
                     ),
                   ),
                 ),
