@@ -213,11 +213,17 @@ class _ChallengeDetailScreenState extends ConsumerState<ChallengeDetailScreen> {
           item.status.toUpperCase() != 'REMOVED',
       )
         .firstOrNull;
+    final completedChallenges =
+        ref.watch(myCompletedChallengesProvider).valueOrNull ?? const [];
+    final isCompleted =
+        participation?.isCompleted == true ||
+        completedChallenges.any((item) => item.id == challenge.id);
 
     return ChallengeJourney(
       challenge: challenge,
       detail: detail,
       participation: participation,
+      isCompleted: isCompleted,
       accepting: _accepting,
       onAccept: widget.invitation?.invitationId != null
           ? _acceptInvitation
