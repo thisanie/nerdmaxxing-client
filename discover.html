@@ -90,6 +90,48 @@
   .activity-copy b{font-weight:700}
   .time{flex:none;color:var(--text2);font-size:10px}
   .empty-search{display:none;padding:20px 0;color:var(--text2);font-size:13px}
+  .preview-actions{display:flex;align-items:center;gap:7px}
+  .preview-actions .theme-toggle{white-space:nowrap}
+  .demo-toggle{border:1px solid var(--border);border-radius:999px;background:var(--surface);color:var(--text2);font:inherit;font-size:11px;font-weight:600;padding:8px 10px;cursor:pointer;white-space:nowrap}
+  .daily-card{margin-top:12px;padding:15px;border:1px solid var(--border);border-radius:22px;background:linear-gradient(135deg,var(--pmuted),var(--surface) 74%);overflow:hidden}
+  .daily-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .daily-label{display:flex;align-items:center;gap:6px;color:var(--primary);font-size:10px;font-weight:800;letter-spacing:.06em}
+  html[data-theme="light"] .daily-label{color:#4F6B00}
+  .daily-label svg{width:14px;height:14px}
+  .daily-date{color:var(--text2);font-size:10px;font-weight:600}
+  .daily-card h3{margin:12px 0 5px;font-size:17px;line-height:1.15;font-weight:750;letter-spacing:-.02em}
+  .daily-description{color:var(--text2);font-size:11px;line-height:1.4}
+  .daily-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+  .daily-reward{display:flex;align-items:center;gap:5px;color:var(--primary);font-size:11px;font-weight:800}
+  html[data-theme="light"] .daily-reward{color:#4F6B00}
+  .daily-reward svg{width:14px;height:14px}
+  .streak-note{color:var(--text2);font-size:9px}
+  .daily-placeholder{background:var(--alt)}
+  .daily-placeholder h3{margin-top:11px}
+  .daily-placeholder .daily-footer{margin-top:11px}
+  .archive-view{padding-bottom:10px}
+  .archive-heading{display:flex;align-items:center;gap:10px;margin-top:16px}
+  .archive-back{width:32px;height:32px;flex:none;border:1px solid var(--border);border-radius:50%;background:var(--alt);color:var(--text);display:grid;place-items:center;cursor:pointer}
+  .archive-back svg{width:16px;height:16px}
+  .archive-heading .page-title{margin:0;font-size:26px}
+  .archive-intro{margin-top:9px;color:var(--text2);font-size:11px;line-height:1.45}
+  .archive-month{margin-top:20px}
+  .archive-month-title{margin-bottom:7px;color:var(--text2);font-size:11px;font-weight:700;letter-spacing:.04em}
+  .archive-item{padding:12px 0;border-bottom:1px solid var(--border)}
+  .archive-item:last-child{border-bottom:0}
+  .archive-item-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .archive-date{color:var(--text2);font-size:10px;font-weight:600}
+  .archive-status{padding:4px 7px;border-radius:999px;background:var(--alt);color:var(--text2);font-size:9px;font-weight:700}
+  .archive-status.completed{background:var(--mintW);color:var(--pmint)}
+  .archive-status.pending{background:var(--peachW);color:var(--peach)}
+  .archive-item h3{margin:7px 0 8px;font-size:13px;line-height:1.25;font-weight:700}
+  .archive-item-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .archive-reward{display:inline-flex;align-items:center;gap:4px;color:var(--primary);font-size:10px;font-weight:800}
+  html[data-theme="light"] .archive-reward{color:#4F6B00}
+  .archive-reward svg{width:13px;height:13px}
+  .archive-action{border:0;background:transparent;color:var(--primary);font:inherit;font-size:10px;font-weight:800;cursor:pointer}
+  html[data-theme="light"] .archive-action{color:#4F6B00}
+  .archive-action:disabled{color:var(--text2);cursor:default}
   .nav{height:60px;flex:none;margin:0 14px 12px;padding:0 8px;border:1px solid var(--border);border-radius:30px;background:var(--alt);display:flex;align-items:center;justify-content:space-around}
   html[data-theme="light"] .nav{background:#fff;box-shadow:0 6px 20px rgba(16,16,8,.08)}
   .nav-item{height:44px;padding:0 13px;border-radius:22px;color:var(--text2);display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
@@ -125,7 +167,10 @@
 </svg>
 <header class="preview-head">
   <div class="preview-title">NerdMaxxing · Discover preview</div>
-  <button class="theme-toggle" type="button">Light theme</button>
+  <div class="preview-actions">
+    <button class="demo-toggle" id="active-toggle" type="button">No active quest</button>
+    <button class="theme-toggle" type="button">Light theme</button>
+  </div>
 </header>
 <main class="phone" aria-label="NerdMaxxing Discover screen preview">
   <div class="screen">
@@ -133,6 +178,7 @@
     <div class="status"><span>00:58</span><span class="sys">▂▄▆ 46</span></div>
     <div class="scroll">
       <div class="brand">NERD <b>MAXXING</b></div>
+      <div id="discover-view">
       <h1 class="page-title">Discover</h1>
       <label class="search"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search people or challenges" aria-label="Search people or challenges"></label>
       <div class="topics" aria-label="Challenge categories">
@@ -183,6 +229,33 @@
       </section>
 
       <section class="discover-section">
+        <div class="section-head"><h2 class="section-title">Daily challenges</h2><button class="see-all archive-open" type="button">View all</button></div>
+        <article class="daily-card searchable" id="active-daily-card" data-search="daily challenge curiosity learn brain memory active today">
+          <div class="daily-top">
+            <span class="daily-label"><svg><use href="#i-bolt"/></svg> TODAY'S CHALLENGE</span>
+            <span class="daily-date">DEC 22</span>
+          </div>
+          <h3>The 5-Minute Curiosity Sprint</h3>
+          <p class="daily-description">Learn one surprising fact about a topic you love, then explain it in your own words.</p>
+          <div class="daily-footer">
+            <span class="daily-reward"><svg><use href="#i-bolt"/></svg>200 Aura</span>
+            <span class="streak-note">Counts toward your daily streak</span>
+          </div>
+        </article>
+        <article class="daily-card daily-placeholder" id="empty-daily-card" hidden>
+          <div class="daily-top">
+            <span class="daily-label"><svg><use href="#i-clock"/></svg> NO ACTIVE CHALLENGE</span>
+          </div>
+          <h3>Missed a daily challenge?</h3>
+          <p class="daily-description">There are more challenges waiting in your archive. Revisit one and earn Aura.</p>
+          <div class="daily-footer">
+            <span class="streak-note">Past challenges don't affect your streak</span>
+            <button class="archive-action archive-open" type="button">Browse archive&nbsp;→</button>
+          </div>
+        </article>
+      </section>
+
+      <section class="discover-section">
         <h2 class="section-title">Recent activity</h2>
         <div class="feed searchable" data-search="aniket started pick a lock">
           <div class="activity"><span class="activity-dot"></span><div class="activity-copy"><b>Aniket</b> started Pick a Lock in Under 5 Minutes</div><span class="time">21h</span></div>
@@ -190,6 +263,48 @@
         </div>
       </section>
       <p class="empty-search" id="empty-search">No matching challenges found.</p>
+      </div>
+
+      <section class="archive-view" id="archive-view" hidden aria-labelledby="archive-title">
+        <div class="archive-heading">
+          <button class="archive-back" id="archive-back" type="button" aria-label="Back to Discover"><svg><path d="m15 18-6-6 6-6M9 12h12"/></svg></button>
+          <h1 class="page-title" id="archive-title">Daily challenges</h1>
+        </div>
+        <p class="archive-intro">Replay a past challenge for <b>20 Aura</b>. Past challenges never count toward your daily streak.</p>
+
+        <section class="archive-month" aria-labelledby="month-dec">
+          <h2 class="archive-month-title" id="month-dec">DECEMBER 2026</h2>
+          <article class="archive-item">
+            <div class="archive-item-top"><time class="archive-date" datetime="2026-12-21">MON, DEC 21</time><span class="archive-status completed">COMPLETED</span></div>
+            <h3>Build a Memory Palace</h3>
+            <div class="archive-item-bottom"><span class="archive-reward"><svg><use href="#i-bolt"/></svg>20 Aura earned</span><button class="archive-action" type="button" disabled>Completed</button></div>
+          </article>
+          <article class="archive-item">
+            <div class="archive-item-top"><time class="archive-date" datetime="2026-12-20">SUN, DEC 20</time><span class="archive-status">AVAILABLE</span></div>
+            <h3>Explain a Black Hole in 60 Seconds</h3>
+            <div class="archive-item-bottom"><span class="archive-reward"><svg><use href="#i-bolt"/></svg>20 Aura · No streak</span><button class="archive-action" type="button">Replay&nbsp;→</button></div>
+          </article>
+          <article class="archive-item">
+            <div class="archive-item-top"><time class="archive-date" datetime="2026-12-19">SAT, DEC 19</time><span class="archive-status">IN PROGRESS</span></div>
+            <h3>Make a Paper Bridge That Holds 10 Coins</h3>
+            <div class="archive-item-bottom"><span class="archive-reward"><svg><use href="#i-bolt"/></svg>20 Aura · No streak</span><button class="archive-action" type="button">Continue&nbsp;→</button></div>
+          </article>
+          <article class="archive-item">
+            <div class="archive-item-top"><time class="archive-date" datetime="2026-12-18">FRI, DEC 18</time><span class="archive-status pending">PENDING REVIEW</span></div>
+            <h3>Sketch a Plant Cell from Memory</h3>
+            <div class="archive-item-bottom"><span class="archive-reward"><svg><use href="#i-bolt"/></svg>20 Aura after approval</span><button class="archive-action" type="button" disabled>In review</button></div>
+          </article>
+        </section>
+
+        <section class="archive-month" aria-labelledby="month-nov">
+          <h2 class="archive-month-title" id="month-nov">NOVEMBER 2026</h2>
+          <article class="archive-item">
+            <div class="archive-item-top"><time class="archive-date" datetime="2026-11-30">MON, NOV 30</time><span class="archive-status">AVAILABLE</span></div>
+            <h3>Spot the Logical Fallacy</h3>
+            <div class="archive-item-bottom"><span class="archive-reward"><svg><use href="#i-bolt"/></svg>20 Aura · No streak</span><button class="archive-action" type="button">Replay&nbsp;→</button></div>
+          </article>
+        </section>
+      </section>
     </div>
     <nav class="nav" aria-label="Primary navigation">
       <div class="nav-item"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg><span>Home</span></div>
@@ -205,6 +320,33 @@
     const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = nextTheme;
     themeToggle.textContent = nextTheme === 'dark' ? 'Light theme' : 'Dark theme';
+  });
+
+  const discoverView = document.querySelector('#discover-view');
+  const archiveView = document.querySelector('#archive-view');
+  const scrollContainer = document.querySelector('.scroll');
+  const showArchive = () => {
+    discoverView.hidden = true;
+    archiveView.hidden = false;
+    scrollContainer.scrollTop = 0;
+  };
+  document.querySelectorAll('.archive-open').forEach((button) => {
+    button.addEventListener('click', showArchive);
+  });
+  document.querySelector('#archive-back').addEventListener('click', () => {
+    archiveView.hidden = true;
+    discoverView.hidden = false;
+    scrollContainer.scrollTop = 0;
+  });
+
+  const activeToggle = document.querySelector('#active-toggle');
+  const activeDailyCard = document.querySelector('#active-daily-card');
+  const emptyDailyCard = document.querySelector('#empty-daily-card');
+  activeToggle.addEventListener('click', () => {
+    const showEmpty = !emptyDailyCard.hidden;
+    emptyDailyCard.hidden = showEmpty;
+    activeDailyCard.hidden = !showEmpty;
+    activeToggle.textContent = showEmpty ? 'No active quest' : 'Show active quest';
   });
 
   const search = document.querySelector('#search');

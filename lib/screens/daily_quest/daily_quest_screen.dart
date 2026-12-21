@@ -175,8 +175,28 @@ ThemeData _dailyQuestActionTheme(ThemeData theme) {
 
 class DailyQuestScreen extends StatefulWidget {
   final DailyQuestToday today;
+  final DailyQuestArchiveItem? archiveItem;
+  final VoidCallback? onPastChallenges;
 
-  const DailyQuestScreen({super.key, required this.today});
+  const DailyQuestScreen({
+    super.key,
+    required this.today,
+    this.onPastChallenges,
+  })
+    : archiveItem = null;
+
+  DailyQuestScreen.archive({
+    super.key,
+    required DailyQuestArchiveItem item,
+    required String timezone,
+  }) : archiveItem = item,
+       today = DailyQuestToday(
+         quest: item.quest,
+         localDate: item.localDate,
+         timezone: timezone,
+         expiresAt: null,
+         attempt: item.attempt,
+       );
 
   @override
   State<DailyQuestScreen> createState() => _DailyQuestScreenState();
@@ -185,6 +205,7 @@ class DailyQuestScreen extends StatefulWidget {
 class _DailyQuestScreenState extends State<DailyQuestScreen> {
   final _picker = ImagePicker();
   late DailyQuestToday _today;
+  DailyQuestArchiveItem? _archiveItem;
   late _QuestStep _step;
   XFile? _evidenceFile;
   Uint8List? _evidenceBytes;
@@ -196,16 +217,21 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
   int _secondsRemaining = 0;
   bool _starting = false;
   bool _submitting = false;
+  bool _refreshingStatus = false;
   String? _error;
 
   DailyQuest get _quest => _today.quest!;
   DailyQuestAttempt? get _attempt => _today.attempt;
+  bool get _isArchive => widget.archiveItem != null;
 
   @override
   void initState() {
     super.initState();
     _today = widget.today;
-    _step = _QuestStep.learn;
+    _archiveItem = widget.archiveItem;
+    _step = widget.archiveItem?.isInProgress == true
+        ? _QuestStep.prove
+        : _QuestStep.learn;
     _countdownTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -223,7 +249,9 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
     final quest = _today.quest;
     if (quest == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Daily Quest')),
+        appBar: AppBar(
+          title: Text(_isArchive ? 'Past challenge' : 'Daily Quest'),
+        ),
         body: const Center(child: Text('There is no quest assigned today.')),
       );
     }
@@ -268,7 +296,7 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
                       ),
                       const SizedBox(width: _DailyQuestSpacing.relatedItems),
                       Text(
-                        'Daily quest',
+                        _isArchive ? 'Past challenge' : 'Daily quest',
                         style: AppFonts.home(
                           color: foreground,
                           fontSize: 20,
@@ -276,6 +304,13 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
                           height: 1.4,
                         ),
                       ),
+                      if (widget.onPastChallenges != null) ...[
+                        const Spacer(),
+                        TextButton(
+                          onPressed: widget.onPastChallenges,
+                          child: const Text('Past challenges'),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -289,7 +324,20 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
                     _DailyQuestSpacing.majorSection,
                   ),
                   children: [
-                    _QuestHero(quest: quest, today: _today, attempt: _attempt),
+                    _QuestHero(
+                      quest: quest,
+                      today: _today,
+                      attempt: _attempt,
+                      isArchive: _isArchive,
+                    ),
+                    if (_isArchive) ...[
+                      const SizedBox(height: 12),
+                      const _InlineMessage(
+                        message:
+                            'Earn the listed Aura reward once. Past challenges never affect your daily streak.',
+                        icon: Icons.bolt_rounded,
+                      ),
+                    ],
                     const SizedBox(height: _DailyQuestSpacing.majorSection),
                     _buildStepSelector(brightness),
                     const SizedBox(height: _DailyQuestSpacing.majorSection),
@@ -312,8 +360,10 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
                     _DailyQuestSpacing.screenHorizontal,
                     _DailyQuestSpacing.majorSection,
                   ),
-                  child: const _InlineMessage(
-                    message: 'Quest complete. Your streak is up to date.',
+                  child: _InlineMessage(
+                    message: _isArchive
+                        ? 'Past challenge complete. This did not affect your daily streak.'
+                        : 'Quest complete. Your streak is up to date.',
                     icon: Icons.check_circle_rounded,
                     banner: true,
                   ),
@@ -344,7 +394,11 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
                             )
                           : const _LucideIcon(_Lucide.play, size: 18),
                       label: Text(
-                        _starting ? 'Starting...' : 'Start quest',
+                        _starting
+                            ? 'Starting...'
+                            : _isArchive
+                            ? 'Start past challenge'
+                            : 'Start quest',
                         style: AppFonts.home(
                           color: brightness == Brightness.dark
                               ? DailyQuestPalette.ink
@@ -363,9 +417,12 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
     );
   }
 
-  bool get _showStartQuestAction => _step == _QuestStep.learn
-      ? _attempt?.isCompleted != true && _attempt?.isPendingReview != true
-      : _attempt == null;
+  bool get _showStartQuestAction {
+    if (_isArchive && _attempt?.status == 'IN_PROGRESS') return false;
+    return _step == _QuestStep.learn
+        ? _attempt?.isCompleted != true && _attempt?.isPendingReview != true
+        : _attempt == null;
+  }
 
   Widget _buildStepSelector(Brightness brightness) {
     Widget segment({
@@ -500,6 +557,18 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
               ? 'Awarded once when you pass.'
               : 'Awarded once after your submission is approved.',
         ),
+        if (_isArchive)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Text(
+              'This replay does not count toward your daily streak.',
+              style: AppFonts.body(
+                color: muted,
+                fontSize: 12,
+                height: 1.4,
+              ),
+            ),
+          ),
         if (_attempt?.isPendingReview == true)
           const _InlineMessage(
             message: 'Your proof is in review. We will update your quest when it is checked.',
@@ -513,19 +582,47 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
     if (_attempt == null) {
       return const _LockedProof();
     }
+    if (_isArchive && _quizResult != null) {
+      return _buildQuiz(quest, foreground, muted);
+    }
     if (_attempt!.isCompleted) {
-      return const _ResultPanel(
+      return _ResultPanel(
         title: 'Quest complete',
-        detail: 'You earned Aura and kept your daily streak going.',
+        detail: _isArchive
+            ? '${_archiveItem?.auraAwarded ?? 0} Aura awarded. This replay did not affect your streak.'
+            : 'You earned Aura and kept your daily streak going.',
         icon: Icons.verified_rounded,
       );
     }
     if (_attempt!.isPendingReview ||
         _attempt!.evidenceStatus?.toUpperCase() == 'PENDING_REVIEW') {
-      return const _ResultPanel(
-        title: 'Proof submitted',
-        detail: 'Your submission is private and waiting for review.',
-        icon: Icons.hourglass_top_rounded,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _ResultPanel(
+            title: 'Proof submitted',
+            detail: _isArchive
+                ? 'Your submission is private and waiting for review. Aura is only awarded after approval; your streak is unaffected.'
+                : 'Your submission is private and waiting for review.',
+            icon: Icons.hourglass_top_rounded,
+          ),
+          if (_isArchive && _attempt?.id != null) ...[
+            const SizedBox(height: 10),
+            TextButton.icon(
+              onPressed: _refreshingStatus ? null : _refreshArchiveStatus,
+              icon: _refreshingStatus
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded),
+              label: Text(
+                _refreshingStatus ? 'Checking...' : 'Check review status',
+              ),
+            ),
+          ],
+        ],
       );
     }
     if (quest.verificationType == 'QUIZ') {
@@ -549,8 +646,9 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
             detail: result.passed == true
                 ? 'Score: ${result.scorePercent?.round() ?? 0}%. '
                       'Aura awarded: ${result.auraAwarded}.'
+                      '${_isArchive ? ' This replay did not affect your streak.' : ''}'
                 : 'Score: ${result.scorePercent?.round() ?? 0}%. '
-                      '${canRetry ? '${result.quizAttemptsRemaining} retry remaining.' : 'No retries remain today.'}',
+                      '${canRetry ? '${result.quizAttemptsRemaining} retry remaining.' : _isArchive ? 'No retries remain for this challenge.' : 'No retries remain today.'}',
             icon: result.passed == true
                 ? Icons.verified_rounded
                 : Icons.refresh_rounded,
@@ -824,9 +922,23 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
       _error = null;
     });
     try {
-      final attempt = await context.read<DailyQuestsService>().startToday(
-        timezone: _today.timezone,
-      );
+      final service = context.read<DailyQuestsService>();
+      final DailyQuestAttempt attempt;
+      if (_isArchive) {
+        final item = await service.startArchive(
+          localDate: _today.localDate,
+          timezone: _today.timezone,
+        );
+        final archiveAttempt = item.attempt;
+        if (archiveAttempt == null) {
+          throw ApiException(null, 'The past challenge attempt could not be read.');
+        }
+        if (!mounted) return;
+        _archiveItem = item;
+        attempt = archiveAttempt;
+      } else {
+        attempt = await service.startToday(timezone: _today.timezone);
+      }
       if (!mounted) return;
       setState(() {
         _today = _today.withAttempt(attempt);
@@ -846,9 +958,13 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
       _quizResult = null;
     });
     try {
-      final session = await context.read<DailyQuestsService>().startQuizSession(
-        timezone: _today.timezone,
-      );
+      final service = context.read<DailyQuestsService>();
+      final session = _isArchive
+          ? await service.startArchiveQuizSession(
+              localDate: _today.localDate,
+              timezone: _today.timezone,
+            )
+          : await service.startQuizSession(timezone: _today.timezone);
       if (!mounted) return;
       _acceptQuizSession(session);
     } on ApiException catch (error) {
@@ -910,9 +1026,14 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
       _error = null;
     });
     try {
-      final nextSession = await context
-          .read<DailyQuestsService>()
-          .submitQuizAnswer(
+      final service = context.read<DailyQuestsService>();
+      final nextSession = _isArchive
+          ? await service.submitArchiveQuizAnswer(
+              sessionId: session.sessionId,
+              questionIndex: questionIndex,
+              answerOptionIndex: timedOut ? null : _selectedAnswerIndex,
+            )
+          : await service.submitQuizAnswer(
             sessionId: session.sessionId,
             questionIndex: questionIndex,
             answerOptionIndex: timedOut ? null : _selectedAnswerIndex,
@@ -948,6 +1069,7 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
       _quizSession = null;
       _today = _today.withAttempt(attempt);
     });
+    if (_isArchive) return;
     try {
       final attemptResult = await context
           .read<DailyQuestsService>()
@@ -1008,17 +1130,73 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
       _error = null;
     });
     try {
-      final attempt = await context.read<DailyQuestsService>().submitEvidence(
-        bytes: bytes,
-        filename: file.name,
-        verificationType: quest.verificationType,
-      );
+      final service = context.read<DailyQuestsService>();
+      final DailyQuestAttempt attempt;
+      if (_isArchive) {
+        final item = await service.submitArchiveEvidence(
+          localDate: _today.localDate,
+          bytes: bytes,
+          filename: file.name,
+          verificationType: quest.verificationType,
+          timezone: _today.timezone,
+        );
+        final archiveAttempt = item.attempt;
+        if (archiveAttempt == null) {
+          throw ApiException(null, 'The past challenge review status could not be read.');
+        }
+        if (!mounted) return;
+        _archiveItem = item;
+        attempt = archiveAttempt;
+      } else {
+        attempt = await service.submitEvidence(
+          bytes: bytes,
+          filename: file.name,
+          verificationType: quest.verificationType,
+        );
+      }
       if (!mounted) return;
       setState(() => _today = _today.withAttempt(attempt));
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
       if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  Future<void> _refreshArchiveStatus() async {
+    final attemptId = _attempt?.id;
+    final item = _archiveItem;
+    if (attemptId == null || item == null) return;
+    setState(() {
+      _refreshingStatus = true;
+      _error = null;
+    });
+    try {
+      final result = await context
+          .read<DailyQuestsService>()
+          .getAttemptResult(attemptId);
+      if (!mounted) return;
+      final status = result.status.toUpperCase();
+      final attempt = DailyQuestAttempt(
+        id: result.attemptId,
+        status: status,
+        score: result.scorePercent?.round(),
+      );
+      setState(() {
+        _archiveItem = DailyQuestArchiveItem(
+          localDate: item.localDate,
+          quest: item.quest,
+          attemptId: result.attemptId,
+          status: status,
+          auraAwarded: result.auraAwarded,
+          canReplay: item.canReplay,
+        );
+        _today = _today.withAttempt(attempt);
+      });
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _refreshingStatus = false);
     }
   }
 
@@ -2274,11 +2452,13 @@ class _QuestHero extends StatelessWidget {
   final DailyQuest quest;
   final DailyQuestToday today;
   final DailyQuestAttempt? attempt;
+  final bool isArchive;
 
   const _QuestHero({
     required this.quest,
     required this.today,
     required this.attempt,
+    required this.isArchive,
   });
 
   @override
@@ -2294,6 +2474,8 @@ class _QuestHero extends StatelessWidget {
         ? 'Completed'
         : attempt?.isPendingReview == true
         ? 'In review'
+        : isArchive
+        ? 'Past challenge'
         : countdown;
     return Container(
       padding: const EdgeInsets.all(_DailyQuestSpacing.heroInset),

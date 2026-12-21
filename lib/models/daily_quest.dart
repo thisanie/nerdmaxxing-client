@@ -509,6 +509,79 @@ class DailyQuestToday {
   );
 }
 
+class DailyQuestArchiveItem {
+  final String localDate;
+  final DailyQuest quest;
+  final String? attemptId;
+  final String? status;
+  final int auraAwarded;
+  final bool canReplay;
+
+  const DailyQuestArchiveItem({
+    required this.localDate,
+    required this.quest,
+    required this.attemptId,
+    required this.status,
+    required this.auraAwarded,
+    required this.canReplay,
+  });
+
+  bool get isCompleted =>
+      status == 'COMPLETED' || status == 'APPROVED';
+
+  bool get isPendingReview => status == 'PENDING_REVIEW';
+
+  bool get isInProgress => status == 'IN_PROGRESS';
+
+  DailyQuestAttempt? get attempt {
+    final attemptStatus = status;
+    if (attemptStatus == null || attemptStatus.isEmpty) return null;
+    return DailyQuestAttempt(
+      id: attemptId,
+      status: attemptStatus,
+      evidenceStatus: isPendingReview ? attemptStatus : null,
+    );
+  }
+
+  factory DailyQuestArchiveItem.fromJson(Map<String, dynamic> json) {
+    final questJson = _asMap(json['quest']);
+    if (questJson == null) {
+      throw const FormatException('The archived quest could not be read.');
+    }
+    final localDate = json['local_date'];
+    if (localDate is! String || localDate.isEmpty) {
+      throw const FormatException('The archived challenge date is missing.');
+    }
+    if (json['can_replay'] is! bool) {
+      throw const FormatException('The archived replay state could not be read.');
+    }
+    if (json['aura_awarded'] is! num) {
+      throw const FormatException('The archived Aura reward could not be read.');
+    }
+    if (questJson['aura_reward'] is! num) {
+      throw const FormatException('The challenge Aura reward could not be read.');
+    }
+    return DailyQuestArchiveItem(
+      localDate: localDate,
+      quest: DailyQuest.fromJson(questJson),
+      attemptId: _optionalString(json['attempt_id']),
+      status: _optionalString(json['status'])?.toUpperCase(),
+      auraAwarded: _integer(json['aura_awarded']),
+      canReplay: json['can_replay'] as bool,
+    );
+  }
+}
+
+class DailyQuestArchivePage {
+  final List<DailyQuestArchiveItem> items;
+  final String? nextBefore;
+
+  const DailyQuestArchivePage({
+    required this.items,
+    required this.nextBefore,
+  });
+}
+
 Map<String, dynamic>? _asMap(Object? value) => value is Map
     ? Map<String, dynamic>.from(value)
     : null;

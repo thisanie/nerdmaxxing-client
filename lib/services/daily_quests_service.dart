@@ -123,6 +123,92 @@ class DailyQuestsService {
     }
   }
 
+  Future<DailyQuestArchivePage> getArchive({
+    String? timezone,
+    String? before,
+    int limit = 30,
+  }) async {
+    final resolvedTimezone = timezone ?? await getLocalTimezone();
+    final data = await api.get(
+      '/daily-quests/archive',
+      query: {
+        'timezone': resolvedTimezone,
+        'limit': limit,
+        if (before != null) 'before': before,
+      },
+    );
+    if (data is! Map || data['items'] is! List) {
+      throw ApiException(null, 'Past Daily Challenges could not be read.');
+    }
+    try {
+      final response = Map<String, dynamic>.from(data);
+      final items = <DailyQuestArchiveItem>[];
+      for (final rawItem in response['items'] as List) {
+        if (rawItem is! Map) {
+          throw const FormatException(
+            'A past Daily Challenge item could not be read.',
+          );
+        }
+        items.add(
+          DailyQuestArchiveItem.fromJson(Map<String, dynamic>.from(rawItem)),
+        );
+      }
+      final nextBefore = response['next_before']?.toString();
+      return DailyQuestArchivePage(
+        items: items,
+        nextBefore: nextBefore == null || nextBefore.isEmpty
+            ? null
+            : nextBefore,
+      );
+    } on FormatException catch (error) {
+      throw ApiException(null, error.message);
+    }
+  }
+
+  Future<DailyQuestArchiveItem> startArchive({
+    required String localDate,
+    String? timezone,
+  }) async {
+    final resolvedTimezone = timezone ?? await getLocalTimezone();
+    final data = await api.post(
+      '/daily-quests/archive/${Uri.encodeComponent(localDate)}/start',
+      query: {'timezone': resolvedTimezone},
+    );
+    return _parseArchiveItem(data);
+  }
+
+  Future<DailyQuestQuizSession> startArchiveQuizSession({
+    required String localDate,
+    String? timezone,
+  }) async {
+    final resolvedTimezone = timezone ?? await getLocalTimezone();
+    final data = await api.post(
+      '/daily-quests/archive/${Uri.encodeComponent(localDate)}/quiz/session',
+      query: {'timezone': resolvedTimezone},
+    );
+    return DailyQuestQuizSession.fromJson(
+      Map<String, dynamic>.from(data as Map),
+    );
+  }
+
+  Future<DailyQuestQuizSession> submitArchiveQuizAnswer({
+    required String sessionId,
+    required int questionIndex,
+    int? answerOptionIndex,
+  }) async {
+    final data = await api.post(
+      '/daily-quests/archive/quiz/sessions/'
+      '${Uri.encodeComponent(sessionId)}/answer',
+      data: {
+        'question_index': questionIndex,
+        'answer_option_index': answerOptionIndex,
+      },
+    );
+    return DailyQuestQuizSession.fromJson(
+      Map<String, dynamic>.from(data as Map),
+    );
+  }
+
   Future<DailyQuestToday> getToday({String? timezone}) async {
     final resolvedTimezone = timezone ?? await getLocalTimezone();
     final data = await api.get(
@@ -195,14 +281,7 @@ class DailyQuestsService {
     required String verificationType,
     String? timezone,
   }) async {
-    final normalizedType = verificationType.toUpperCase();
-    final limitBytes = normalizedType == 'VIDEO'
-        ? 50 * 1024 * 1024
-        : 10 * 1024 * 1024;
-    if (bytes.length > limitBytes) {
-      final limitLabel = normalizedType == 'VIDEO' ? '50 MiB' : '10 MiB';
-      throw ApiException(null, 'Choose a file smaller than $limitLabel.');
-    }
+    _validateEvidenceSize(bytes, verificationType);
 
     final resolvedTimezone = timezone ?? await getLocalTimezone();
     final data = await api.post(
@@ -213,6 +292,47 @@ class DailyQuestsService {
       }),
     );
     return _parseAttempt(data, fallbackStatus: 'PENDING_REVIEW');
+  }
+
+  Future<DailyQuestArchiveItem> submitArchiveEvidence({
+    required String localDate,
+    required Uint8List bytes,
+    required String filename,
+    required String verificationType,
+    String? timezone,
+  }) async {
+    _validateEvidenceSize(bytes, verificationType);
+    final resolvedTimezone = timezone ?? await getLocalTimezone();
+    final data = await api.post(
+      '/daily-quests/archive/${Uri.encodeComponent(localDate)}/evidence',
+      query: {'timezone': resolvedTimezone},
+      data: FormData.fromMap({
+        'file': MultipartFile.fromBytes(bytes, filename: filename),
+      }),
+    );
+    return _parseArchiveItem(data);
+  }
+
+  void _validateEvidenceSize(Uint8List bytes, String verificationType) {
+    final normalizedType = verificationType.toUpperCase();
+    final limitBytes = normalizedType == 'VIDEO'
+        ? 50 * 1024 * 1024
+        : 10 * 1024 * 1024;
+    if (bytes.length > limitBytes) {
+      final limitLabel = normalizedType == 'VIDEO' ? '50 MiB' : '10 MiB';
+      throw ApiException(null, 'Choose a file smaller than $limitLabel.');
+    }
+  }
+
+  DailyQuestArchiveItem _parseArchiveItem(Object? data) {
+    if (data is! Map) {
+      throw ApiException(null, 'The archived quest response could not be read.');
+    }
+    try {
+      return DailyQuestArchiveItem.fromJson(Map<String, dynamic>.from(data));
+    } on FormatException catch (error) {
+      throw ApiException(null, error.message);
+    }
   }
 
   DailyQuestAttempt _parseAttempt(
