@@ -375,7 +375,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ],
                             ),
                           ),
-                          child: _DailyQuestCard(
+                          child: DailyQuestCard(
                             today: _dailyQuestToday,
                             error: _dailyQuestError,
                             onRetry: _loadDailyQuest,
@@ -723,17 +723,20 @@ class _WeekStrip extends StatelessWidget {
   }
 }
 
-class _DailyQuestCard extends StatelessWidget {
+class DailyQuestCard extends StatelessWidget {
   final DailyQuestToday? today;
   final Object? error;
   final VoidCallback onRetry;
   final VoidCallback? onTap;
+  final bool compact;
 
-  const _DailyQuestCard({
+  const DailyQuestCard({
+    super.key,
     required this.today,
     required this.error,
     required this.onRetry,
     required this.onTap,
+    this.compact = false,
   });
 
   @override
@@ -762,9 +765,15 @@ class _DailyQuestCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(22),
+            padding: EdgeInsets.all(compact ? 16 : 22),
             child: quest != null
-              ? _buildQuest(quest, attempt, countdown, foreground, subtitle)
+              ? _buildQuest(
+                  quest,
+                  attempt,
+                  countdown,
+                  foreground,
+                  subtitle,
+                )
               : error != null
               ? _buildUnavailable(foreground, subtitle)
               : _buildUnscheduled(foreground, subtitle),
@@ -837,6 +846,7 @@ class _DailyQuestCard extends StatelessWidget {
         : attempt?.isPendingReview == true
         ? 'In review'
         : countdown;
+    final titleSize = compact ? 22.0 : 26.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -845,15 +855,16 @@ class _DailyQuestCard extends StatelessWidget {
           'Daily quest',
           statusLabel,
           showClock: attempt?.isPendingReview != true,
+          compact: compact,
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: compact ? 15 : 22),
         Text(
           quest.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: AppFonts.home(
             color: foreground,
-            fontSize: 26,
+            fontSize: titleSize,
             fontWeight: FontWeight.w600,
             height: 1.15,
           ),
@@ -867,26 +878,33 @@ class _DailyQuestCard extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: AppFonts.home(
             color: subtitle,
-            fontSize: 15,
+            fontSize: compact ? 13 : 15,
             fontWeight: FontWeight.w500,
           ),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: compact ? 16 : 24),
         Row(
           children: [
-            Icon(Icons.bolt_rounded, color: HomePalette.primary, size: 22),
+            Icon(
+              Icons.bolt_rounded,
+              color: HomePalette.primary,
+              size: compact ? 20 : 22,
+            ),
             const SizedBox(width: 6),
             Text(
               '+${quest.auraReward} aura',
               style: AppFonts.home(
                 color: HomePalette.primary,
-                fontSize: 16,
+                fontSize: compact ? 14 : 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
             const Spacer(),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 12 : 18,
+                vertical: compact ? 10 : 13,
+              ),
               decoration: BoxDecoration(
                 color: HomePalette.primary,
                 borderRadius: BorderRadius.circular(999),
@@ -900,14 +918,14 @@ class _DailyQuestCard extends StatelessWidget {
                         : 'Start quest',
                     style: AppFonts.home(
                       color: HomePalette.ink,
-                      fontSize: 14,
+                      fontSize: compact ? 12 : 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Icon(
+                  SizedBox(width: compact ? 5 : 8),
+                  Icon(
                     Icons.arrow_forward_rounded,
-                    size: 18,
+                    size: compact ? 16 : 18,
                     color: HomePalette.ink,
                   ),
                 ],
@@ -919,14 +937,19 @@ class _DailyQuestCard extends StatelessWidget {
     );
   }
 
-  Widget _topLine(String label, String trailing, {bool showClock = false}) =>
+  Widget _topLine(
+    String label,
+    String trailing, {
+    bool showClock = false,
+    bool compact = false,
+  }) =>
       Row(
         children: [
           Text(
             label,
             style: AppFonts.home(
               color: HomePalette.primary,
-              fontSize: 15,
+              fontSize: compact ? 13 : 15,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -935,7 +958,7 @@ class _DailyQuestCard extends StatelessWidget {
             Icon(
               Icons.access_time_rounded,
               color: Colors.white.withValues(alpha: .75),
-              size: 18,
+              size: compact ? 16 : 18,
             ),
             const SizedBox(width: 8),
           ],
@@ -947,7 +970,7 @@ class _DailyQuestCard extends StatelessWidget {
               textAlign: TextAlign.end,
               style: AppFonts.home(
                 color: Colors.white.withValues(alpha: .85),
-                fontSize: 14,
+                fontSize: compact ? 12 : 14,
                 fontWeight: FontWeight.w500,
               ),
             ),
