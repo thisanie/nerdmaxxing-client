@@ -1,40 +1,51 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' hide Consumer, Provider;
 import 'package:provider/provider.dart';
 
 import '../../models/challenge.dart';
+import '../../models/daily_quest.dart';
 import '../../models/discover.dart';
+import '../../providers/app_state_providers.dart';
 import '../../providers/discover_provider.dart';
 import '../../services/api_client.dart';
+import '../../services/daily_quests_service.dart';
 import '../../services/discover_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/challenge_section.dart';
 import '../../widgets/difficulty_badge.dart';
 import '../challenge/challenge_detail_screen.dart';
+import '../daily_quest/daily_quest_screen.dart';
+import '../daily_quest/past_daily_challenges_screen.dart';
 import '../profile/profile_screen.dart';
 import 'category_challenges_screen.dart';
 
-class PeopleDiscoverScreen extends StatefulWidget {
+class PeopleDiscoverScreen extends ConsumerStatefulWidget {
   const PeopleDiscoverScreen({super.key});
 
   @override
-  State<PeopleDiscoverScreen> createState() => _PeopleDiscoverScreenState();
+  ConsumerState<PeopleDiscoverScreen> createState() =>
+      _PeopleDiscoverScreenState();
 }
 
-class _PeopleDiscoverScreenState extends State<PeopleDiscoverScreen> {
+class _PeopleDiscoverScreenState extends ConsumerState<PeopleDiscoverScreen> {
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
   List<DiscoverUser> _userResults = [];
   List<Challenge> _challengeResults = [];
+  DailyQuestToday? _dailyQuestToday;
+  String? _dailyQuestError;
   String? _searchError;
   bool _isSearching = false;
+  bool _isLoadingDailyQuest = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DiscoverProvider>().load();
+      _loadDailyQuest();
     });
   }
 
@@ -111,6 +122,62 @@ class _PeopleDiscoverScreenState extends State<PeopleDiscoverScreen> {
     );
   }
 
+  Future<void> _loadDailyQuest() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingDailyQuest = true;
+        _dailyQuestError = null;
+      });
+    }
+    try {
+      final today = await context.read<DailyQuestsService>().getToday();
+      if (!mounted) return;
+      setState(() {
+        _dailyQuestToday = today;
+        _dailyQuestError = null;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _dailyQuestError = error.message);
+    } finally {
+      if (mounted) setState(() => _isLoadingDailyQuest = false);
+    }
+  }
+
+  Future<void> _refreshDiscover() async {
+    await Future.wait([
+      context.read<DiscoverProvider>().load(),
+      _loadDailyQuest(),
+    ]);
+  }
+
+  Future<void> _openDailyQuest() async {
+    final today = _dailyQuestToday;
+    if (today?.quest == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DailyQuestScreen(
+          today: today!,
+          onPastChallenges: () {
+            _openPastDailyChallenges();
+          },
+        ),
+      ),
+    );
+    if (!mounted) return;
+    ref.invalidate(myStatsProvider);
+    await _loadDailyQuest();
+  }
+
+  Future<void> _openPastDailyChallenges() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const PastDailyChallengesScreen(),
+      ),
+    );
+    if (mounted) ref.invalidate(myStatsProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DiscoverProvider>();
@@ -156,7 +223,7 @@ class _PeopleDiscoverScreenState extends State<PeopleDiscoverScreen> {
         ),
       ),
       body: RefreshIndicator(
-        onRefresh: provider.load,
+        onRefresh: _refreshDiscover,
         color: Theme.of(context).colorScheme.onSurface,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -262,6 +329,16 @@ class _PeopleDiscoverScreenState extends State<PeopleDiscoverScreen> {
               ),
             if (feed.topNerds.isNotEmpty)
               SliverToBoxAdapter(child: _TopNerdsSection(nerds: feed.topNerds)),
+            SliverToBoxAdapter(
+              child: _DailyChallengeSection(
+                today: _dailyQuestToday,
+                isLoading: _isLoadingDailyQuest,
+                error: _dailyQuestError,
+                onRetry: _loadDailyQuest,
+                onOpenToday: _openDailyQuest,
+                onViewAll: _openPastDailyChallenges,
+              ),
+            ),
             if (feed.recentActivity.isNotEmpty)
               SliverToBoxAdapter(
                 child: _RecentActivitySection(activity: feed.recentActivity),
@@ -903,6 +980,321 @@ class _LeaderboardRow extends StatelessWidget {
     if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
     return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
+}
+
+class _DailyChallengeSection extends StatelessWidget {
+  final DailyQuestToday? today;
+  final bool isLoading;
+  final String? error;
+  final VoidCallback onRetry;
+  final VoidCallback onOpenToday;
+  final VoidCallback onViewAll;
+
+  const _DailyChallengeSection({
+    required this.today,
+    required this.isLoading,
+    required this.error,
+    required this.onRetry,
+    required this.onOpenToday,
+    required this.onViewAll,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final quest = today?.quest;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              const Expanded(child: _SectionHeading('Daily challenges')),
+              TextButton(
+                onPressed: onViewAll,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  'View all',
+                  style: AppFonts.home(
+                    color: HomePalette.link(brightness),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (quest != null)
+            _buildActiveCard(context, quest)
+          else if (isLoading)
+            _buildLoadingCard(brightness)
+          else if (error != null)
+            _buildErrorCard(context, brightness)
+          else
+            _buildEmptyCard(context, brightness),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActiveCard(BuildContext context, DailyQuest quest) {
+    final brightness = Theme.of(context).brightness;
+    final attempt = today?.attempt;
+    final status = attempt?.isCompleted == true
+        ? 'COMPLETED TODAY'
+        : attempt?.isPendingReview == true
+        ? 'IN REVIEW'
+        : 'TODAY';
+    return Material(
+      color: HomePalette.surfaceAlt(brightness),
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: onOpenToday,
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: HomePalette.border(brightness)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.bolt_rounded,
+                    size: 17,
+                    color: HomePalette.primary,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      "TODAY'S CHALLENGE",
+                      style: AppFonts.home(
+                        color: HomePalette.primary,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacingEm: .08,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    status,
+                    style: AppFonts.home(
+                      color: HomePalette.textSecondary(brightness),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                quest.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppFonts.home(
+                  color: HomePalette.textPrimary(brightness),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
+              ),
+              if (quest.description.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Text(
+                  quest.description,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.body(
+                    color: HomePalette.textSecondary(brightness),
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 13),
+              Row(
+                children: [
+                  Icon(
+                    Icons.bolt_rounded,
+                    size: 17,
+                    color: HomePalette.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${quest.auraReward} Aura',
+                    style: AppFonts.home(
+                      color: HomePalette.textPrimary(brightness),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Counts toward your daily streak',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.body(
+                        color: HomePalette.textSecondary(brightness),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_rounded, size: 18),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingCard(Brightness brightness) => _messageCard(
+    brightness,
+    icon: Icons.hourglass_empty_rounded,
+    title: "Today's challenge is loading",
+    detail: 'Check back in a moment.',
+  );
+
+  Widget _buildErrorCard(BuildContext context, Brightness brightness) =>
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: HomePalette.surfaceAlt(brightness),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: HomePalette.border(brightness)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                error!,
+                style: AppFonts.body(
+                  color: HomePalette.textSecondary(brightness),
+                  fontSize: 12,
+                ),
+              ),
+            ),
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
+      );
+
+  Widget _buildEmptyCard(BuildContext context, Brightness brightness) =>
+      Material(
+        color: HomePalette.surfaceAlt(brightness),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onViewAll,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: HomePalette.border(brightness)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.history_rounded,
+                  color: HomePalette.primary,
+                  size: 24,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Missed a daily challenge?',
+                        style: AppFonts.home(
+                          color: HomePalette.textPrimary(brightness),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Browse past challenges and earn Aura without affecting your streak.',
+                        style: AppFonts.body(
+                          color: HomePalette.textSecondary(brightness),
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: HomePalette.textSecondary(brightness),
+                  size: 14,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _messageCard(
+    Brightness brightness, {
+    required IconData icon,
+    required String title,
+    required String detail,
+  }) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: HomePalette.surfaceAlt(brightness),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: HomePalette.border(brightness)),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: HomePalette.textSecondary(brightness)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppFonts.home(
+                  color: HomePalette.textPrimary(brightness),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                detail,
+                style: AppFonts.body(
+                  color: HomePalette.textSecondary(brightness),
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _RecentActivitySection extends StatelessWidget {

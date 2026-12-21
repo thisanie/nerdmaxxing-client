@@ -25,7 +25,6 @@ import '../../utils/compact_number_formatter.dart';
 import '../../widgets/app_error.dart';
 import '../challenge/challenge_detail_screen.dart';
 import '../daily_quest/daily_quest_screen.dart';
-import '../daily_quest/past_daily_challenges_screen.dart';
 import '../profile/profile_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -386,10 +385,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 12),
-                      _PastDailyChallengesCard(
-                        onTap: _openPastDailyChallenges,
-                      ),
                       const SizedBox(height: 20),
                       _AuraCard(stats: stats),
                       const SizedBox(height: 20),
@@ -460,27 +455,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _openDailyQuest(DailyQuestToday today) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => DailyQuestScreen(
-          today: today,
-          onPastChallenges: () {
-            _openPastDailyChallenges();
-          },
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => DailyQuestScreen(today: today)),
     );
     if (!mounted) return;
     ref.invalidate(myStatsProvider);
     await _loadDailyQuest();
-  }
-
-  Future<void> _openPastDailyChallenges() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const PastDailyChallengesScreen(),
-      ),
-    );
-    if (mounted) ref.invalidate(myStatsProvider);
   }
 
   void _openChallenge(Challenge challenge) {
@@ -979,70 +958,6 @@ class _DailyQuestCard extends StatelessWidget {
   String _capitalize(String value) => value.isEmpty
       ? value
       : '${value[0]}${value.substring(1).toLowerCase()}';
-}
-
-class _PastDailyChallengesCard extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _PastDailyChallengesCard({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Material(
-      color: HomePalette.surface(brightness),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: HomePalette.border(brightness)),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.history_rounded,
-                color: HomePalette.primary,
-                size: 22,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Past challenges',
-                      style: AppFonts.home(
-                        color: HomePalette.textPrimary(brightness),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Replay for Aura · No streak impact',
-                      style: AppFonts.body(
-                        color: HomePalette.textSecondary(brightness),
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: HomePalette.textSecondary(brightness),
-                size: 15,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _DottedCirclePainter extends CustomPainter {
