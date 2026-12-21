@@ -40,7 +40,11 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
       appBar: AppBar(
         title: Text(
           'Past challenges',
-          style: AppFonts.home(fontSize: 20, fontWeight: FontWeight.w700),
+          style: AppFonts.home(
+            color: DailyQuestPalette.text(brightness),
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         backgroundColor: DailyQuestPalette.background(brightness),
         surfaceTintColor: Colors.transparent,

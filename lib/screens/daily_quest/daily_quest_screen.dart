@@ -190,6 +190,7 @@ class DailyQuestScreen extends StatefulWidget {
     required DailyQuestArchiveItem item,
     required String timezone,
   }) : archiveItem = item,
+       onPastChallenges = null,
        today = DailyQuestToday(
          quest: item.quest,
          localDate: item.localDate,
