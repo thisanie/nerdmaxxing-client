@@ -16,8 +16,45 @@ class PastDailyChallengesScreen extends StatefulWidget {
       _PastDailyChallengesScreenState();
 }
 
+enum _ArchiveFilter {
+  all('All'),
+  available('Available'),
+  inProgress('In progress'),
+  pending('Pending'),
+  completed('Completed'),
+  unavailable('Unavailable');
+
+  const _ArchiveFilter(this.label);
+
+  final String label;
+
+  bool matches(DailyQuestArchiveItem item) {
+    switch (this) {
+      case _ArchiveFilter.all:
+        return true;
+      case _ArchiveFilter.available:
+        return item.canReplay &&
+            !item.isCompleted &&
+            !item.isPendingReview &&
+            !item.isInProgress;
+      case _ArchiveFilter.inProgress:
+        return item.isInProgress;
+      case _ArchiveFilter.pending:
+        return item.isPendingReview;
+      case _ArchiveFilter.completed:
+        return item.isCompleted;
+      case _ArchiveFilter.unavailable:
+        return !item.canReplay &&
+            !item.isCompleted &&
+            !item.isPendingReview &&
+            !item.isInProgress;
+    }
+  }
+}
+
 class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
   final List<DailyQuestArchiveItem> _items = [];
+  _ArchiveFilter _selectedFilter = _ArchiveFilter.all;
   String? _timezone;
   String? _nextBefore;
   String? _error;
@@ -35,30 +72,59 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
+    final filteredItems = _items.where(_selectedFilter.matches).toList();
     return Scaffold(
       backgroundColor: HomePalette.background(brightness),
       appBar: AppBar(
-        title: Text(
-          'Past challenges',
-          style: AppFonts.display(
-            color: HomePalette.textPrimary(brightness),
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-          ),
+        automaticallyImplyLeading: false,
+        toolbarHeight: 60,
+        titleSpacing: 20,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'NERD',
+              style: AppFonts.body(
+                color: HomePalette.textPrimary(brightness),
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                letterSpacingEm: 0.05,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: HomePalette.bright,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                'MAXXING',
+                style: AppFonts.body(
+                  color: HomePalette.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  letterSpacingEm: 0.05,
+                ),
+              ),
+            ),
+          ],
         ),
         backgroundColor: HomePalette.background(brightness),
-        foregroundColor: HomePalette.textPrimary(brightness),
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
       ),
       body: RefreshIndicator(
         onRefresh: () => _loadArchive(reset: true),
         color: HomePalette.link(brightness),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
           children: [
+            _buildPageHeading(brightness),
+            const SizedBox(height: 14),
             _buildArchiveHero(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             if (_loading && !_hasLoaded)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 56),
@@ -69,7 +135,12 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
             else if (_items.isEmpty)
               _buildEmptyState(brightness)
             else ...[
-              ..._buildMonthGroups(brightness),
+              _buildArchiveFilters(brightness),
+              const SizedBox(height: 18),
+              if (filteredItems.isEmpty)
+                _buildFilterEmptyState(brightness)
+              else
+                ..._buildMonthGroups(brightness, filteredItems),
               if (_error != null) _buildInlineError(brightness),
               if (_nextBefore != null)
                 Padding(
@@ -117,62 +188,172 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
     );
   }
 
-  Widget _buildArchiveHero() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: HomePalette.ink,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: HomePalette.primary.withValues(alpha: .18),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: HomePalette.darkPrimaryMuted,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Icon(
-              Icons.bolt_rounded,
-              color: HomePalette.primary,
-              size: 23,
+  Widget _buildPageHeading(Brightness brightness) {
+    return Row(
+      children: [
+        Tooltip(
+          message: 'Back to Discover',
+          child: Material(
+            color: HomePalette.surfaceAlt(brightness),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => Navigator.of(context).maybePop(),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.arrow_back_rounded,
+                  size: 19,
+                  color: HomePalette.textPrimary(brightness),
+                ),
+              ),
             ),
           ),
-          const SizedBox(width: 14),
-          Expanded(
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Past challenges',
+            style: AppFonts.display(
+              color: HomePalette.textPrimary(brightness),
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildArchiveHero() {
+    return Container(
+      clipBehavior: Clip.hardEdge,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [HomePalette.primary, HomePalette.mint],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -42,
+            right: -28,
+            child: Container(
+              width: 132,
+              height: 132,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: HomePalette.ink.withValues(alpha: .12),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: HomePalette.ink.withValues(alpha: .06),
+                    spreadRadius: 14,
+                    blurRadius: 0,
+                  ),
+                  BoxShadow(
+                    color: HomePalette.ink.withValues(alpha: .04),
+                    spreadRadius: 30,
+                    blurRadius: 0,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'YOUR CHALLENGE ARCHIVE',
-                  style: AppFonts.label(
-                    color: HomePalette.primary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'YOUR CHALLENGE ARCHIVE',
+                            style: AppFonts.label(
+                              color: HomePalette.ink.withValues(alpha: .62),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ).copyWith(letterSpacing: 1.25),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            'Make any day a little more interesting.',
+                            style: AppFonts.display(
+                              color: HomePalette.ink,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              height: 1.08,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Pick up a challenge you missed and earn 20 Aura when you complete it.',
+                            style: AppFonts.body(
+                              color: HomePalette.ink.withValues(alpha: .78),
+                              fontSize: 11,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: HomePalette.ink.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Icon(
+                        Icons.bolt_rounded,
+                        color: HomePalette.ink,
+                        size: 23,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 7),
-                Text(
-                  'Pick up where you left off.',
-                  style: AppFonts.display(
-                    color: Colors.white,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Replay a past challenge for Aura. These replays never count toward your daily streak.',
-                  style: AppFonts.body(
-                    color: Colors.white.withValues(alpha: .72),
-                    fontSize: 12,
-                    height: 1.45,
+                  decoration: BoxDecoration(
+                    color: HomePalette.ink,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.bolt_rounded,
+                        color: HomePalette.primary,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          'Past challenges never affect your daily streak',
+                          style: AppFonts.body(
+                            color: HomePalette.primary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1.25,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -183,8 +364,64 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
     );
   }
 
-  List<Widget> _buildMonthGroups(Brightness brightness) {
-    final sortedItems = [..._items]
+  Widget _buildArchiveFilters(Brightness brightness) {
+    return Wrap(
+      spacing: 7,
+      runSpacing: 7,
+      children: [
+        for (final filter in _ArchiveFilter.values)
+          ChoiceChip(
+            label: Text(filter.label),
+            selected: _selectedFilter == filter,
+            showCheckmark: false,
+            onSelected: (_) => setState(() => _selectedFilter = filter),
+            labelStyle: AppFonts.body(
+              color: _selectedFilter == filter
+                  ? HomePalette.ink
+                  : HomePalette.textSecondary(brightness),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+            ),
+            backgroundColor: HomePalette.surfaceAlt(brightness),
+            selectedColor: HomePalette.primary,
+            side: BorderSide(
+              color: _selectedFilter == filter
+                  ? Colors.transparent
+                  : HomePalette.border(brightness),
+            ),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFilterEmptyState(Brightness brightness) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+      decoration: BoxDecoration(
+        color: HomePalette.surface(brightness),
+        borderRadius: BorderRadius.circular(19),
+        border: Border.all(color: HomePalette.border(brightness)),
+      ),
+      child: Text(
+        'No challenges match this filter.',
+        textAlign: TextAlign.center,
+        style: AppFonts.body(
+          color: HomePalette.textSecondary(brightness),
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildMonthGroups(
+    Brightness brightness,
+    List<DailyQuestArchiveItem> items,
+  ) {
+    final sortedItems = [...items]
       ..sort((a, b) => b.localDate.compareTo(a.localDate));
     final groups = <String, List<DailyQuestArchiveItem>>{};
     for (final item in sortedItems) {
@@ -198,27 +435,28 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
     return [
       for (final entry in groups.entries) ...[
         Padding(
-          padding: const EdgeInsets.fromLTRB(2, 6, 2, 10),
+          padding: const EdgeInsets.fromLTRB(2, 2, 2, 9),
           child: Row(
             children: [
-              Expanded(
-                child: Text(
-                  entry.key,
-                  style: AppFonts.display(
-                    color: HomePalette.textPrimary(brightness),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
               Text(
-                '${entry.value.length} ${entry.value.length == 1 ? 'CHALLENGE' : 'CHALLENGES'}',
+                'MONTH',
                 style: AppFonts.label(
                   color: HomePalette.textSecondary(brightness),
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
+                ).copyWith(letterSpacing: 1.1),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                entry.key,
+                style: AppFonts.display(
+                  color: HomePalette.textPrimary(brightness),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
+              const SizedBox(width: 8),
+              Expanded(child: Divider(color: HomePalette.border(brightness))),
             ],
           ),
         ),
@@ -248,21 +486,9 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
     final date = DateTime.tryParse(item.localDate);
     final dateLabel = date == null
         ? item.localDate
-        : DateFormat('EEE, MMM d').format(date);
-    final statusColor = isCompleted
-        ? HomePalette.link(brightness)
-        : isPending
-        ? HomePalette.peachText(brightness)
-        : isInProgress
-        ? HomePalette.link(brightness)
-        : HomePalette.textSecondary(brightness);
-    final statusBackground = isCompleted
-        ? HomePalette.primaryMuted(brightness)
-        : isPending
-        ? HomePalette.peachWash(brightness)
-        : HomePalette.surfaceAlt(brightness);
-    final (categoryForeground, categoryBackground) =
-        DiscoverPalette.topicColors(item.quest.category, brightness);
+        : DateFormat('EEE · MMM d').format(date);
+    final (statusColor, statusBackground) =
+        _archiveStatusColors(item, brightness);
     final rewardLabel = isCompleted
         ? item.auraAwarded > 0
               ? '${item.auraAwarded} Aura earned'
@@ -270,207 +496,337 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
         : isPending
         ? '${item.quest.auraReward} Aura after approval'
         : item.canReplay
-        ? '${item.quest.auraReward} Aura · No streak'
+        ? '${item.quest.auraReward} Aura'
         : 'Not available to replay';
-    final rewardIsActive = item.canReplay && !isPending;
-    final rewardBackground = isCompleted || rewardIsActive
-        ? HomePalette.primaryMuted(brightness)
+    final (rewardColor, _) = _archiveRewardColors(item, brightness);
+    final isOpening = _openingDate == item.localDate;
+    final actionLabel = isCompleted
+        ? 'Completed'
         : isPending
-        ? HomePalette.peachWash(brightness)
-        : HomePalette.surfaceAlt(brightness);
-    final rewardColor = isCompleted || rewardIsActive
-        ? HomePalette.link(brightness)
-        : isPending
-        ? HomePalette.peachText(brightness)
-        : HomePalette.textSecondary(brightness);
+        ? 'In review'
+        : isInProgress
+        ? 'Continue'
+        : canContinue
+        ? 'Replay'
+        : 'Unavailable';
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: HomePalette.surface(brightness),
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(19),
         border: Border.all(color: HomePalette.border(brightness)),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Row(
+          _buildArchiveArt(item),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
                   children: [
-                    Icon(
-                      Icons.calendar_today_rounded,
-                      size: 14,
-                      color: HomePalette.textSecondary(brightness),
+                    Expanded(
+                      child: Text(
+                        dateLabel.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.label(
+                          color: HomePalette.textSecondary(brightness),
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 7),
-                    Text(
-                      dateLabel,
-                      style: AppFonts.label(
-                        color: HomePalette.textSecondary(brightness),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
+                    const SizedBox(width: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBackground,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        statusLabel.toUpperCase(),
+                        maxLines: 1,
+                        style: AppFonts.label(
+                          color: statusColor,
+                          fontSize: 7,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: statusBackground,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  statusLabel.toUpperCase(),
-                  style: AppFonts.label(
-                    color: statusColor,
-                    fontSize: 8,
-                    fontWeight: FontWeight.w800,
+                const SizedBox(height: 6),
+                Text(
+                  item.quest.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppFonts.display(
+                    color: HomePalette.textPrimary(brightness),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: categoryBackground,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Text(
-                item.quest.category,
-                style: AppFonts.label(
-                  color: categoryForeground,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            item.quest.title,
-            style: AppFonts.display(
-              color: HomePalette.textPrimary(brightness),
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-            ),
-          ),
-          if (item.quest.description.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(
-              item.quest.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppFonts.body(
-                color: HomePalette.textSecondary(brightness),
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
-          ],
-          const SizedBox(height: 15),
-          Divider(height: 1, color: HomePalette.border(brightness)),
-          const SizedBox(height: 11),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: rewardBackground,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isCompleted
-                            ? Icons.check_circle_rounded
-                            : isPending
-                            ? Icons.hourglass_top_rounded
-                            : Icons.bolt_rounded,
-                        size: 16,
-                        color: rewardColor,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          rewardLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppFonts.home(
-                            color: HomePalette.textPrimary(brightness),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (canContinue)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: HomePalette.primary,
-                      foregroundColor: HomePalette.ink,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                if (item.quest.description.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    item.quest.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppFonts.body(
+                      color: HomePalette.textSecondary(brightness),
+                      fontSize: 9,
+                      height: 1.35,
                     ),
-                  onPressed: _openingDate == item.localDate
-                      ? null
-                      : () => _openChallenge(item),
-                    icon: _openingDate == item.localDate
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: HomePalette.ink,
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Icon(
+                            isPending
+                                ? Icons.hourglass_top_rounded
+                                : isCompleted
+                                ? Icons.check_circle_rounded
+                                : Icons.bolt_rounded,
+                            size: 12,
+                            color: rewardColor,
+                          ),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(
+                              rewardLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppFonts.body(
+                                color: rewardColor,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          )
-                        : Icon(
-                            isInProgress
-                                ? Icons.play_arrow_rounded
-                                : Icons.replay_rounded,
-                            size: 17,
                           ),
-                    label: Text(
-                      isInProgress ? 'Continue' : 'Replay',
-                      style: AppFonts.home(
-                        color: HomePalette.ink,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        ],
                       ),
                     ),
-                  ),
-                )
-            ],
+                    const SizedBox(width: 6),
+                    FilledButton(
+                      onPressed: canContinue && !isOpening
+                          ? () => _openChallenge(item)
+                          : null,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: HomePalette.primary,
+                        foregroundColor: HomePalette.ink,
+                        disabledBackgroundColor: isOpening
+                            ? HomePalette.primary
+                            : HomePalette.surfaceAlt(brightness),
+                        disabledForegroundColor: isOpening
+                            ? HomePalette.ink
+                            : HomePalette.textSecondary(brightness),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 7,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (isOpening) ...[
+                            SizedBox(
+                              width: 11,
+                              height: 11,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 1.5,
+                                color: HomePalette.ink,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                          Text(
+                            actionLabel,
+                            style: AppFonts.body(
+                              color: isOpening || canContinue
+                                  ? HomePalette.ink
+                                  : HomePalette.textSecondary(brightness),
+                              fontSize: 9,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          if (canContinue && !isOpening) ...[
+                            const SizedBox(width: 3),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 12,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
+  }
+
+  (Color, Color) _archiveStatusColors(
+    DailyQuestArchiveItem item,
+    Brightness brightness,
+  ) {
+    if (item.isCompleted) {
+      final colors = DiscoverPalette.topicColors('Games', brightness);
+      return (colors.foreground, colors.background);
+    }
+    if (item.isPendingReview) {
+      final colors = DiscoverPalette.topicColors('Cooking', brightness);
+      return (colors.foreground, colors.background);
+    }
+    if (item.isInProgress) {
+      final colors = DiscoverPalette.topicColors('Fitness', brightness);
+      return (colors.foreground, colors.background);
+    }
+    if (item.canReplay) {
+      return (HomePalette.link(brightness), HomePalette.primaryMuted(brightness));
+    }
+    return (
+      HomePalette.textSecondary(brightness),
+      HomePalette.surfaceAlt(brightness),
+    );
+  }
+
+  (Color, Color) _archiveRewardColors(
+    DailyQuestArchiveItem item,
+    Brightness brightness,
+  ) {
+    if (item.isCompleted && item.auraAwarded > 0) {
+      final colors = DiscoverPalette.topicColors('Games', brightness);
+      return (colors.foreground, colors.background);
+    }
+    if (item.isPendingReview) {
+      final colors = DiscoverPalette.topicColors('Cooking', brightness);
+      return (colors.foreground, colors.background);
+    }
+    if (item.canReplay && !item.isCompleted) {
+      return (HomePalette.link(brightness), HomePalette.primaryMuted(brightness));
+    }
+    return (
+      HomePalette.textSecondary(brightness),
+      HomePalette.surfaceAlt(brightness),
+    );
+  }
+
+  Widget _buildArchiveArt(DailyQuestArchiveItem item) {
+    final colors = _archiveArtColors(item);
+    return Container(
+      width: 48,
+      height: 48,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(15),
+        gradient: RadialGradient(
+          center: const Alignment(-.35, -.4),
+          radius: 1.15,
+          colors: colors,
+        ),
+      ),
+      child: Text(
+        _archiveArtEmoji(item),
+        style: const TextStyle(fontSize: 24),
+      ),
+    );
+  }
+
+  List<Color> _archiveArtColors(DailyQuestArchiveItem item) {
+    final value = '${item.quest.category} ${item.quest.title}'.toLowerCase();
+    if (value.contains('brain') || value.contains('memory')) {
+      return const [
+        HomePalette.challengePurple,
+        HomePalette.challengePurpleDeep,
+      ];
+    }
+    if (value.contains('science') ||
+        value.contains('space') ||
+        value.contains('black hole') ||
+        value.contains('physics')) {
+      return const [HomePalette.challengeBlue, HomePalette.challengeBlueDeep];
+    }
+    if (value.contains('plant') ||
+        value.contains('biology') ||
+        value.contains('garden')) {
+      return const [HomePalette.challengeGreen, HomePalette.challengeGreenDeep];
+    }
+    if (value.contains('bridge') ||
+        value.contains('build') ||
+        value.contains('engineering') ||
+        value.contains('craft')) {
+      return const [HomePalette.challengeEmber, HomePalette.challengeEmberDeep];
+    }
+    if (value.contains('logic') ||
+        value.contains('puzzle') ||
+        value.contains('game')) {
+      return const [
+        HomePalette.challengePurple,
+        HomePalette.challengePurpleDeep,
+      ];
+    }
+    if (value.contains('fitness') || value.contains('sport')) {
+      return const [HomePalette.challengeBlue, HomePalette.challengeBlueDeep];
+    }
+    return HomePalette.challengeGradient(item.quest.title);
+  }
+
+  String _archiveArtEmoji(DailyQuestArchiveItem item) {
+    final value = '${item.quest.title} ${item.quest.category}'.toLowerCase();
+    if (value.contains('black hole') ||
+        value.contains('space') ||
+        value.contains('planet') ||
+        value.contains('science')) {
+      return '🌌';
+    }
+    if (value.contains('bridge')) return '🌉';
+    if (value.contains('plant') ||
+        value.contains('cell') ||
+        value.contains('garden') ||
+        value.contains('biology')) {
+      return '🌱';
+    }
+    if (value.contains('memory') || value.contains('brain')) return '🧠';
+    if (value.contains('logic') ||
+        value.contains('puzzle') ||
+        value.contains('fallacy')) {
+      return '🧩';
+    }
+    if (value.contains('fitness') ||
+        value.contains('sport') ||
+        value.contains('exercise')) {
+      return '💪';
+    }
+    if (value.contains('cook') ||
+        value.contains('meal') ||
+        value.contains('recipe')) {
+      return '🍳';
+    }
+    if (value.contains('draw') ||
+        value.contains('sketch') ||
+        value.contains('art')) {
+      return '🎨';
+    }
+    return '✨';
   }
 
   Widget _buildEmptyState(Brightness brightness) {
