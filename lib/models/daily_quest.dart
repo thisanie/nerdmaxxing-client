@@ -142,6 +142,7 @@ class DailyQuestAttemptResult {
   final int dayStreak;
   final String timezone;
   final double? scorePercent;
+  final String? reviewNote;
   final DailyQuestRelatedChallenge? relatedMajorChallenge;
 
   const DailyQuestAttemptResult({
@@ -155,6 +156,7 @@ class DailyQuestAttemptResult {
     this.completionDate,
     this.completedAt,
     this.scorePercent,
+    this.reviewNote,
     this.relatedMajorChallenge,
   });
 
@@ -175,6 +177,7 @@ class DailyQuestAttemptResult {
       dayStreak: _integer(json['day_streak']),
       timezone: _string(json['timezone'], fallback: 'UTC'),
       scorePercent: rawScore is num ? rawScore.toDouble() : null,
+      reviewNote: _optionalString(json['review_note']),
       relatedMajorChallenge: related == null
           ? null
           : DailyQuestRelatedChallenge.fromJson(related),

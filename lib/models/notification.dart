@@ -57,6 +57,9 @@ class AppNotification {
       if (actorData['name'] != null && json['actor_name'] == null)
         'actor_name': actorData['name'],
       if (json['invitation_id'] != null) 'invitation_id': json['invitation_id'],
+      if (json['notification_type'] != null)
+        'notification_type': json['notification_type'],
+      if (json['event_type'] != null) 'event_type': json['event_type'],
       if (json['challenge_slug'] != null)
         'challenge_slug': json['challenge_slug'],
       if (json['challenge_title'] != null)
@@ -172,6 +175,11 @@ class AppNotification {
   bool get isEvidenceApproved => type.toUpperCase() == 'EVIDENCE_APPROVED';
 
   bool get isEvidenceRejected => type.toUpperCase() == 'EVIDENCE_REJECTED';
+
+  bool get isDailyQuestRejected =>
+      type.toUpperCase() == 'DAILY_QUEST_REJECTED' ||
+      _value('notification_type')?.toUpperCase() == 'DAILY_QUEST_REJECTED' ||
+      _value('event_type')?.toUpperCase() == 'DAILY_QUEST_REJECTED';
 
   bool get isFollowingChallengeCompleted =>
       type.toUpperCase() == 'FOLLOWING_CHALLENGE_COMPLETED';

@@ -17,6 +17,8 @@ import '../../services/groups_service.dart';
 import '../../services/daily_quests_service.dart';
 import '../../services/profile_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/notification_result_target.dart';
+import '../notifications/rejection_result_screens.dart';
 
 class HomeShell extends StatefulWidget {
   final int initialIndex;
@@ -138,6 +140,19 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   Future<void> _openNotificationRoute(Map<String, String> data) async {
+    final resultTarget = NotificationResultTarget.fromData(data);
+    if (resultTarget != null) {
+      final navigator = _navigatorKeys[0].currentState;
+      if (navigator == null) return;
+      await openNotificationResult(
+        navigator,
+        resultTarget,
+        preview: data['body'],
+        challengeSlug: data['challenge_slug'],
+      );
+      return;
+    }
+
     final groupId =
         data['group_id'] ??
         data['groupId'] ??

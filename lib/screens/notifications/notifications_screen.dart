@@ -15,10 +15,11 @@ import '../../services/evidence_service.dart';
 import '../../services/notifications_service.dart';
 import '../../services/groups_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/notification_result_target.dart';
 import '../../widgets/app_error.dart';
 import '../challenge/challenge_detail_screen.dart';
 import '../daily_quest/daily_quest_screen.dart';
-import '../evidence/submit_evidence_screen.dart';
+import 'rejection_result_screens.dart';
 import '../profile/profile_screen.dart';
 import '../profile/group_chat_screen.dart';
 
@@ -209,10 +210,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   Future<void> _openNotification(AppNotification notification) async {
+    final resultTarget = NotificationResultTarget.fromData({
+      ...notification.data,
+      'type': notification.type,
+    });
+    if (resultTarget != null) {
+      await _markRead(notification);
+      if (!mounted) return;
+      await openNotificationResult(
+        Navigator.of(context),
+        resultTarget,
+        preview: notification.body,
+        challengeSlug: notification.challengeSlug,
+      );
+      return;
+    }
+
     if (notification.isDailyQuest) {
       await _openDailyQuest(notification);
-    } else if (notification.isEvidenceRejected) {
-      await _openRejectedEvidence(notification);
     } else if (notification.isEvidenceApproved) {
       await _openChallengeReward(notification);
     } else if (notification.isGroupMessage) {
@@ -236,85 +251,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       await _viewChallenge(notification);
     } else {
       await _markRead(notification);
-    }
-  }
-
-  Future<void> _openRejectedEvidence(AppNotification notification) async {
-    await _markRead(notification);
-    if (!mounted) return;
-
-    final submissionId = notification.evidenceSubmissionId;
-    if (submissionId == null || submissionId.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Rejected evidence details are unavailable.')),
-      );
-      return;
-    }
-
-    try {
-      final evidenceService = context.read<EvidenceService>();
-      final submission = await evidenceService.getSubmission(submissionId);
-      if (!mounted) return;
-      if (submission == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Rejected evidence details are unavailable.')),
-        );
-        return;
-      }
-
-      var participations =
-          ref.read(participationControllerProvider).valueOrNull;
-      if (participations == null ||
-          !participations.any((item) => item.id == submission.participantId)) {
-        await ref.read(participationControllerProvider.notifier).refresh();
-        if (!mounted) return;
-        participations = ref.read(participationControllerProvider).valueOrNull;
-      }
-      final participation = participations
-          ?.where((item) => item.id == submission.participantId)
-          .firstOrNull;
-      if (participation == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Challenge participation is unavailable.')),
-        );
-        return;
-      }
-
-      final challengesService = context.read<ChallengesService>();
-      final slug = notification.challengeSlug;
-      final challenge = slug != null && slug.isNotEmpty
-          ? await challengesService.getBySlug(slug)
-          : (await challengesService.list(limit: 100))
-                .where((item) => item.id == submission.challengeId)
-                .firstOrNull;
-      if (!mounted) return;
-      if (challenge == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Challenge details are unavailable.')),
-        );
-        return;
-      }
-
-      final detail = await challengesService.getDetailBySlug(challenge.slug);
-      if (!mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => SubmitEvidenceScreen(
-            participation: participation,
-            challengeTitle: challenge.title,
-            challengeAura: challenge.auraPoints,
-            username: context.read<AuthProvider>().username ?? 'you',
-            rank: ref.read(myStatsProvider).valueOrNull?.rank,
-            verificationType: detail.verification.kind,
-            instructions: detail.verification.instructions,
-            provider: detail.verification.provider,
-            evidenceRules: detail.verification.evidence,
-            submissionId: submission.id,
-          ),
-        ),
-      );
-    } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
     }
   }
 
@@ -516,7 +452,9 @@ class _NotificationTile extends StatelessWidget {
     final isDailyQuest = notification.isDailyQuest;
     final isPendingInvitation = notification.isPendingInvitation;
     final isEvidenceResult =
-        notification.isEvidenceApproved || notification.isEvidenceRejected;
+        notification.isEvidenceApproved ||
+        notification.isEvidenceRejected ||
+        notification.isDailyQuestRejected;
     final colorScheme = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
@@ -548,7 +486,9 @@ class _NotificationTile extends StatelessWidget {
                         : notification.isFollow
                         ? Icons.person_add_alt_1_rounded
                         : Icons.notifications_none_rounded,
-                    color: notification.isEvidenceRejected
+                    color:
+                        notification.isEvidenceRejected ||
+                            notification.isDailyQuestRejected
                         ? colorScheme.error
                         : Theme.of(context).brightness == Brightness.light
                         ? Colors.black
