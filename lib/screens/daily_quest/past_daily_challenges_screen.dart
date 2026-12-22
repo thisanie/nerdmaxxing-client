@@ -526,6 +526,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
 
   Widget _buildArchiveArt(DailyQuestArchiveItem item) {
     final colors = _archiveArtColors(item);
+    final emoji = _archiveArtEmoji(item);
     return Container(
       width: 66,
       height: 66,
@@ -538,18 +539,38 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
           colors: colors,
         ),
       ),
-      child: Text(
-        _archiveArtEmoji(item),
-        style: const TextStyle(fontSize: 30),
-      ),
+      child: emoji != null
+          ? Text(emoji, style: const TextStyle(fontSize: 30))
+          : Icon(
+              _archiveCategoryIcon(item.quest.category),
+              color: HomePalette.imageText,
+              size: 30,
+            ),
     );
+  }
+
+  IconData _archiveCategoryIcon(String category) {
+    switch (category.toUpperCase()) {
+      case 'KNOWLEDGE':
+        return Icons.menu_book_rounded;
+      case 'PHYSICAL':
+        return Icons.fitness_center_rounded;
+      case 'CREATIVE':
+        return Icons.palette_rounded;
+      case 'PRACTICAL':
+        return Icons.handyman_rounded;
+      case 'MENTAL':
+        return Icons.psychology_rounded;
+      default:
+        return Icons.lightbulb_rounded;
+    }
   }
 
   List<Color> _archiveArtColors(DailyQuestArchiveItem item) {
     return HomePalette.challengeGradient(item.quest.category);
   }
 
-  String _archiveArtEmoji(DailyQuestArchiveItem item) {
+  String? _archiveArtEmoji(DailyQuestArchiveItem item) {
     final value = '${item.quest.title} ${item.quest.category}'.toLowerCase();
     if (value.contains('black hole') ||
         value.contains('space') ||
@@ -585,7 +606,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
         value.contains('art')) {
       return '🎨';
     }
-    return '✨';
+    return null;
   }
 
   Widget _buildEmptyState(Brightness brightness) {
