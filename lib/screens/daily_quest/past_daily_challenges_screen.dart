@@ -281,7 +281,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                             'YOUR CHALLENGE ARCHIVE',
                             style: AppFonts.label(
                               color: HomePalette.ink.withValues(alpha: .62),
-                              fontSize: 9,
+                              fontSize: 10,
                               fontWeight: FontWeight.w800,
                             ).copyWith(letterSpacing: 1.25),
                           ),
@@ -290,7 +290,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                             'Make any day a little more interesting.',
                             style: AppFonts.display(
                               color: HomePalette.ink,
-                              fontSize: 20,
+                              fontSize: 22,
                               fontWeight: FontWeight.w700,
                               height: 1.08,
                             ),
@@ -300,7 +300,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                             'Pick up a challenge you missed and earn 20 Aura when you complete it.',
                             style: AppFonts.body(
                               color: HomePalette.ink.withValues(alpha: .78),
-                              fontSize: 11,
+                              fontSize: 13,
                               height: 1.4,
                             ),
                           ),
@@ -347,7 +347,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                           'Past challenges never affect your daily streak',
                           style: AppFonts.body(
                             color: HomePalette.primary,
-                            fontSize: 9,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             height: 1.25,
                           ),
@@ -379,7 +379,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
               color: _selectedFilter == filter
                   ? HomePalette.ink
                   : HomePalette.textSecondary(brightness),
-              fontSize: 10,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
             backgroundColor: HomePalette.surfaceAlt(brightness),
@@ -411,7 +411,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
         textAlign: TextAlign.center,
         style: AppFonts.body(
           color: HomePalette.textSecondary(brightness),
-          fontSize: 12,
+          fontSize: 14,
         ),
       ),
     );
@@ -442,7 +442,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                 'MONTH',
                 style: AppFonts.label(
                   color: HomePalette.textSecondary(brightness),
-                  fontSize: 9,
+                  fontSize: 10,
                   fontWeight: FontWeight.w700,
                 ).copyWith(letterSpacing: 1.1),
               ),
@@ -451,7 +451,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                 entry.key,
                 style: AppFonts.display(
                   color: HomePalette.textPrimary(brightness),
-                  fontSize: 12,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -494,7 +494,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
               ? '${item.auraAwarded} Aura earned'
               : 'No Aura awarded'
         : isPending
-        ? '${item.quest.auraReward} Aura after approval'
+        ? '${item.quest.auraReward} Aura after review'
         : item.canReplay
         ? '${item.quest.auraReward} Aura'
         : 'Not available to replay';
@@ -512,7 +512,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: HomePalette.surface(brightness),
         borderRadius: BorderRadius.circular(19),
@@ -536,7 +536,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: AppFonts.label(
                           color: HomePalette.textSecondary(brightness),
-                          fontSize: 8,
+                          fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -556,7 +556,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                         maxLines: 1,
                         style: AppFonts.label(
                           color: statusColor,
-                          fontSize: 7,
+                          fontSize: 10,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -570,7 +570,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: AppFonts.display(
                     color: HomePalette.textPrimary(brightness),
-                    fontSize: 12,
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
                   ),
@@ -583,7 +583,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: AppFonts.body(
                       color: HomePalette.textSecondary(brightness),
-                      fontSize: 9,
+                      fontSize: 12,
                       height: 1.35,
                     ),
                   ),
@@ -611,7 +611,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: AppFonts.body(
                                 color: rewardColor,
-                                fontSize: 8,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -660,7 +660,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
                               color: isOpening || canContinue
                                   ? HomePalette.ink
                                   : HomePalette.textSecondary(brightness),
-                              fontSize: 9,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -733,11 +733,11 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
   Widget _buildArchiveArt(DailyQuestArchiveItem item) {
     final colors = _archiveArtColors(item);
     return Container(
-      width: 48,
-      height: 48,
+      width: 56,
+      height: 56,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(16),
         gradient: RadialGradient(
           center: const Alignment(-.35, -.4),
           radius: 1.15,
@@ -746,7 +746,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
       ),
       child: Text(
         _archiveArtEmoji(item),
-        style: const TextStyle(fontSize: 24),
+        style: const TextStyle(fontSize: 28),
       ),
     );
   }
