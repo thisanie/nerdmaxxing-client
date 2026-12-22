@@ -690,15 +690,15 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
   ) {
     if (item.isCompleted) {
       final colors = DiscoverPalette.topicColors('Games', brightness);
-      return (colors.foreground, colors.background);
+      return (colors.$1, colors.$2);
     }
     if (item.isPendingReview) {
       final colors = DiscoverPalette.topicColors('Cooking', brightness);
-      return (colors.foreground, colors.background);
+      return (colors.$1, colors.$2);
     }
     if (item.isInProgress) {
       final colors = DiscoverPalette.topicColors('Fitness', brightness);
-      return (colors.foreground, colors.background);
+      return (colors.$1, colors.$2);
     }
     if (item.canReplay) {
       return (HomePalette.link(brightness), HomePalette.primaryMuted(brightness));
@@ -715,11 +715,11 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
   ) {
     if (item.isCompleted && item.auraAwarded > 0) {
       final colors = DiscoverPalette.topicColors('Games', brightness);
-      return (colors.foreground, colors.background);
+      return (colors.$1, colors.$2);
     }
     if (item.isPendingReview) {
       final colors = DiscoverPalette.topicColors('Cooking', brightness);
-      return (colors.foreground, colors.background);
+      return (colors.$1, colors.$2);
     }
     if (item.canReplay && !item.isCompleted) {
       return (HomePalette.link(brightness), HomePalette.primaryMuted(brightness));
