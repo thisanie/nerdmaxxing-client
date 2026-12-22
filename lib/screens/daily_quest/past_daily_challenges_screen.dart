@@ -546,42 +546,7 @@ class _PastDailyChallengesScreenState extends State<PastDailyChallengesScreen> {
   }
 
   List<Color> _archiveArtColors(DailyQuestArchiveItem item) {
-    final value = '${item.quest.category} ${item.quest.title}'.toLowerCase();
-    if (value.contains('brain') || value.contains('memory')) {
-      return const [
-        HomePalette.challengePurple,
-        HomePalette.challengePurpleDeep,
-      ];
-    }
-    if (value.contains('science') ||
-        value.contains('space') ||
-        value.contains('black hole') ||
-        value.contains('physics')) {
-      return const [HomePalette.challengeBlue, HomePalette.challengeBlueDeep];
-    }
-    if (value.contains('plant') ||
-        value.contains('biology') ||
-        value.contains('garden')) {
-      return const [HomePalette.challengeGreen, HomePalette.challengeGreenDeep];
-    }
-    if (value.contains('bridge') ||
-        value.contains('build') ||
-        value.contains('engineering') ||
-        value.contains('craft')) {
-      return const [HomePalette.challengeEmber, HomePalette.challengeEmberDeep];
-    }
-    if (value.contains('logic') ||
-        value.contains('puzzle') ||
-        value.contains('game')) {
-      return const [
-        HomePalette.challengePurple,
-        HomePalette.challengePurpleDeep,
-      ];
-    }
-    if (value.contains('fitness') || value.contains('sport')) {
-      return const [HomePalette.challengeBlue, HomePalette.challengeBlueDeep];
-    }
-    return HomePalette.challengeGradient(item.quest.title);
+    return HomePalette.challengeGradient(item.quest.category);
   }
 
   String _archiveArtEmoji(DailyQuestArchiveItem item) {

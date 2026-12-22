@@ -266,7 +266,7 @@ class ChallengeCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: RadialGradient(
           center: const Alignment(-0.45, -0.5),
-          colors: HomePalette.challengeGradient(challenge.title),
+          colors: HomePalette.challengeGradient(challenge.categoryLabel),
         ),
       ),
       child: Center(

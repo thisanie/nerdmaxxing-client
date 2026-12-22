@@ -1871,7 +1871,7 @@ class _CompletedChallengeCover extends StatelessWidget {
       ? (isLight
         ? const [Color(0xFFF3DFC5), Color(0xFFD0E7DC)]
         : const [Color(0xFF443019), Color(0xFF25403B)])
-      : HomePalette.challengeGradient(challenge.title);
+      : HomePalette.challengeGradient(challenge.categoryLabel);
     final fallback = DecoratedBox(
       decoration: BoxDecoration(
         gradient: isRubiks || isSudoku

@@ -1443,7 +1443,9 @@ class _ChallengeRow extends StatelessWidget {
     final brightness = Theme.of(context).brightness;
     final title = challenge?.title ?? 'Your challenge';
     final imageUrl = challenge?.imageUrl?.trim();
-    final gradient = HomePalette.challengeGradient(title);
+    final gradient = HomePalette.challengeGradient(
+      challenge?.categoryLabel ?? '',
+    );
     final icon = title.toLowerCase().contains('fire')
         ? Icons.local_fire_department_rounded
         : title.toLowerCase().contains('lock')
@@ -1655,7 +1657,9 @@ class _NudgeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = challenge?.title ?? 'Discover a challenge';
     final imageUrl = challenge?.imageUrl?.trim();
-    final gradient = HomePalette.challengeGradient(title);
+    final gradient = HomePalette.challengeGradient(
+      challenge?.categoryLabel ?? '',
+    );
     final icon = title.toLowerCase().contains('handstand')
         ? Icons.accessibility_new_rounded
         : title.toLowerCase().contains('juggle')

@@ -327,6 +327,10 @@ class Challenge {
         : const [];
   }
 
+  String get categoryLabel => categories
+      .map((item) => '${item['name'] ?? ''} ${item['slug'] ?? ''}')
+      .join(' ');
+
   String get effortLabel {
     if (estimatedEffortMinMinutes == null &&
         estimatedEffortMaxMinutes == null &&

@@ -135,16 +135,18 @@ class HomePalette {
   static Color rankText(Brightness brightness) =>
       brightness == Brightness.dark ? primary : ink;
 
-  static List<Color> challengeGradient(String title) {
-    final normalized = title.toLowerCase();
-    if (normalized.contains('fire')) {
-      return const [challengeGreen, challengeGreenDeep];
+  static List<Color> challengeGradient(String category) {
+    final value = category.toLowerCase();
+    bool matches(List<String> keywords) => keywords.any(value.contains);
+
+    if (matches(['brain', 'memory', 'mental', 'knowledge', 'language'])) {
+      return const [challengePurple, challengePurpleDeep];
     }
-    if (normalized.contains('plank') || normalized.contains('lift')) {
+    if (matches(['physical', 'fitness', 'sport', 'technology', 'science'])) {
       return const [challengeBlue, challengeBlueDeep];
     }
-    if (normalized.contains('handstand') || normalized.contains('juggle')) {
-      return const [challengePurple, challengePurpleDeep];
+    if (matches(['game', 'strategy', 'practical'])) {
+      return const [challengeGreen, challengeGreenDeep];
     }
     return const [challengeEmber, challengeEmberDeep];
   }
